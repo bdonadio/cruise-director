@@ -1,0 +1,8 @@
+.env
+data/
+__pycache__/
+*.pyc
+# Sound files are not distributed with this repo (see docs/sounds.md)
+*.mp3
+*.m4a
+*.wav

@@ -1,0 +1,218 @@
+# Cruise Director: Home Assistant package
+#
+# Copy to <config>/packages/cruise_director.yaml and enable packages in
+# configuration.yaml (see docs/home-assistant.md). Then:
+#   1. Add the two secrets below to secrets.yaml
+#   2. Edit the speaker lists in BOTH scripts (search for "EDIT")
+#   3. Edit the weather entity in the noon automation
+#   4. Restart Home Assistant (first time only; rest_command needs a restart)
+#
+# secrets.yaml:
+#   cruise_director_webhook_id: cruise_director_<random>   # same as HA_WEBHOOK_ID in .env
+#   cruise_director_auth: "Bearer <ANNOUNCE_TOKEN from .env>"
+
+# HA -> cruise-director container (used by the noon announcement)
+rest_command:
+  cruise_director_announce_text:
+    url: http://127.0.0.1:8095/announce/text
+    method: POST
+    headers:
+      Authorization: !secret cruise_director_auth
+    content_type: application/json
+    payload: >-
+      {{ {"message": message, "outro": outro | default(""),
+          "targets": targets | default("all")} | to_json }}
+
+script:
+  cruise_director_play:
+    alias: Cruise Director - Play Clip
+    description: >-
+      Plays a pre-built announcement clip (chime + voice recording, built by the
+      cruise-director container) on the Echos and local speakers.
+    icon: mdi:bullhorn
+    mode: queued
+    fields:
+      public_url:
+        description: HTTPS clip URL reachable by Amazon
+      local_url:
+        description: LAN clip URL for local speakers
+      targets:
+        description: all | echos | local
+        default: all
+    variables:
+      # EDIT: Alexa Media Player entities. Individual devices only; the <audio>
+      # tag does not work on Alexa speaker groups.
+      echo_targets:
+        - media_player.kitchen_echo
+        - media_player.bedroom_echo_dot
+      # EDIT: Sonos / Cast / other speakers that support announce: true. [] for none.
+      local_targets:
+        - media_player.back_porch
+      which: "{{ targets | default('all') }}"
+    sequence:
+      - parallel:
+          - if: "{{ which in ['all', 'echos'] and echo_targets | count > 0 }}"
+            then:
+              - action: notify.alexa_media
+                continue_on_error: true
+                data:
+                  target: "{{ echo_targets }}"
+                  message: "<audio src='{{ public_url }}'/>"
+                  data:
+                    type: tts
+          - if: "{{ which in ['all', 'local'] and local_targets | count > 0 }}"
+            then:
+              - action: media_player.play_media
+                continue_on_error: true
+                target:
+                  entity_id: "{{ local_targets }}"
+                data:
+                  media_content_id: "{{ local_url }}"
+                  media_content_type: music
+                  announce: true
+
+  cruise_director_say:
+    alias: Cruise Director - Say Text
+    description: >-
+      Text announcement (Alexa skill, noon update, /announce/text): Echos play
+      the chime, speak the text natively, then an optional outro sound (ship
+      horn). Local speakers get chime + Google TTS + outro.
+    icon: mdi:bullhorn-variant
+    mode: queued
+    fields:
+      message:
+        description: Text to announce
+      chime_public_url:
+        description: Alexa-format chime URL (public)
+      chime_local_url:
+        description: LAN chime URL
+      chime_seconds:
+        description: Chime length, used to wait before local TTS
+      outro_public_url:
+        description: Optional sound played after the message (public URL)
+      outro_local_url:
+        description: Optional sound played after the message (LAN URL)
+      targets:
+        description: all | echos | local
+        default: all
+    variables:
+      # EDIT: same lists as cruise_director_play
+      echo_targets:
+        - media_player.kitchen_echo
+        - media_player.bedroom_echo_dot
+      local_targets:
+        - media_player.back_porch
+      which: "{{ targets | default('all') }}"
+      # SSML-safe text
+      safe_message: "{{ message | replace('&', ' and ') | replace('<', ' ') | replace('>', ' ') }}"
+    sequence:
+      - parallel:
+          - if: "{{ which in ['all', 'echos'] and echo_targets | count > 0 }}"
+            then:
+              - action: notify.alexa_media
+                continue_on_error: true
+                data:
+                  target: "{{ echo_targets }}"
+                  message: >-
+                    <audio src='{{ chime_public_url }}'/> {{ safe_message }}
+                    {%- if outro_public_url | default('') %} <audio src='{{ outro_public_url }}'/>{% endif %}
+                  data:
+                    type: tts
+          - if: "{{ which in ['all', 'local'] and local_targets | count > 0 }}"
+            then:
+              - action: media_player.play_media
+                continue_on_error: true
+                target:
+                  entity_id: "{{ local_targets }}"
+                data:
+                  media_content_id: "{{ chime_local_url }}"
+                  media_content_type: music
+                  announce: true
+              - delay:
+                  seconds: "{{ (chime_seconds | float(3)) + 0.3 }}"
+              - action: tts.google_translate_say
+                continue_on_error: true
+                data:
+                  entity_id: "{{ local_targets }}"
+                  message: "{{ message }}"
+              - if: "{{ outro_local_url | default('') != '' }}"
+                then:
+                  # No end-of-TTS event for announce mode; estimate ~2.6 words/sec
+                  - delay:
+                      seconds: "{{ (message.split() | count / 2.6) | round(0) + 2 }}"
+                  - action: media_player.play_media
+                    continue_on_error: true
+                    target:
+                      entity_id: "{{ local_targets }}"
+                    data:
+                      media_content_id: "{{ outro_local_url }}"
+                      media_content_type: music
+                      announce: true
+
+automation:
+  - id: cruise_director_webhook
+    alias: Cruise Director Webhook
+    description: >-
+      Receives announcements from the cruise-director container (iPhone
+      Shortcut recordings, Alexa skill text) and plays them.
+    mode: queued
+    triggers:
+      - trigger: webhook
+        webhook_id: !secret cruise_director_webhook_id
+        allowed_methods:
+          - POST
+        local_only: true
+    actions:
+      - if: "{{ trigger.json.kind | default('clip') == 'text' }}"
+        then:
+          - action: script.cruise_director_say
+            data:
+              message: "{{ trigger.json.message }}"
+              chime_public_url: "{{ trigger.json.chime_public_url }}"
+              chime_local_url: "{{ trigger.json.chime_local_url }}"
+              chime_seconds: "{{ trigger.json.chime_seconds }}"
+              outro_public_url: "{{ trigger.json.outro_public_url | default('') }}"
+              outro_local_url: "{{ trigger.json.outro_local_url | default('') }}"
+              targets: "{{ trigger.json.targets | default('all') }}"
+        else:
+          - action: script.cruise_director_play
+            data:
+              public_url: "{{ trigger.json.public_url }}"
+              local_url: "{{ trigger.json.local_url }}"
+              targets: "{{ trigger.json.targets | default('all') }}"
+
+  - id: cruise_director_noon
+    alias: Cruise Director Noon Announcement
+    description: >-
+      Captain's noon update (chime + current weather) followed by a random ship
+      horn from data/horns/. Starts just before noon so the horn lands near 12:00.
+    mode: single
+    triggers:
+      - trigger: time
+        at: "11:59:20"
+    actions:
+      - variables:
+          # EDIT: your weather entity
+          w: weather.home
+          temp: "{{ state_attr(w, 'temperature') | round(0) | int(0) }}"
+          wind: "{{ state_attr(w, 'wind_speed') | round(0) | int(0) }}"
+          sky: >-
+            {{ {'clear-night': 'clear', 'cloudy': 'cloudy', 'exceptional': 'rather unusual',
+                'fog': 'foggy', 'hail': 'hailing', 'lightning': 'stormy',
+                'lightning-rainy': 'stormy', 'partlycloudy': 'partly cloudy',
+                'pouring': 'pouring rain', 'rainy': 'rainy', 'snowy': 'snowing',
+                'snowy-rainy': 'sleeting', 'sunny': 'sunny', 'windy': 'windy',
+                'windy-variant': 'windy and cloudy'}.get(states(w), 'pleasant') }}
+      - action: rest_command.cruise_director_announce_text
+        data:
+          outro: horns
+          targets: all
+          message: >-
+            Good afternoon ladies and gentlemen, boys and girls. This is your
+            Captain speaking from the bridge with our noon update. We remain
+            docked at our home port, where it is currently {{ temp }} degrees and
+            {{ sky }}{% if wind > 0 %}, with winds around {{ wind }} miles per hour{% endif %}.
+            On behalf of the officers and crew, we hope you are having a magical
+            {{ now().strftime('%A') }}. And now, in keeping with our maritime
+            tradition, please stand by for the ship's horn to mark twelve noon,
+            ship time.

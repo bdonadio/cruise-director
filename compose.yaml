@@ -1,0 +1,21 @@
+services:
+  cruise-director:
+    build: .
+    image: cruise-director:local
+    container_name: cruise-director
+    restart: unless-stopped
+    # Host network: the public listener binds 127.0.0.1 so only Tailscale Funnel
+    # (or another tunnel on this host) can reach it, and Home Assistant on the
+    # same host is reachable at 127.0.0.1:8123.
+    network_mode: host
+    env_file: .env
+    environment:
+      - HA_WEBHOOK_URL=${HA_URL:-http://127.0.0.1:8123}/api/webhook/${HA_WEBHOOK_ID}
+    volumes:
+      # chimes/, horns/ (your sound files) and generated clips/, chimes-alexa/
+      - ${HOST_DATA_DIR:-./data}:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

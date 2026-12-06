@@ -1,0 +1,53 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "cruise director",
+      "intents": [
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
+        {
+          "name": "AnnounceIntent",
+          "slots": [
+            { "name": "message", "type": "AMAZON.SearchQuery", "samples": ["{message}"] }
+          ],
+          "samples": [
+            "announce {message}",
+            "say {message}",
+            "tell everyone {message}",
+            "tell everyone that {message}",
+            "make an announcement {message}",
+            "the announcement is {message}"
+          ]
+        }
+      ],
+      "types": []
+    },
+    "dialog": {
+      "intents": [
+        {
+          "name": "AnnounceIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "message",
+              "type": "AMAZON.SearchQuery",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": { "elicitation": "Elicit.Slot.Announce.message" }
+            }
+          ]
+        }
+      ],
+      "delegationStrategy": "ALWAYS"
+    },
+    "prompts": [
+      {
+        "id": "Elicit.Slot.Announce.message",
+        "variations": [ { "type": "PlainText", "value": "What's the announcement?" } ]
+      }
+    ]
+  }
+}
