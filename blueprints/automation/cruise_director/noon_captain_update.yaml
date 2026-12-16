@@ -1,0 +1,73 @@
+blueprint:
+  name: Cruise Director - Noon Captain's Update
+  description: >-
+    A Disney-cruise-style Captain's noon update with the current weather,
+    followed by a random ship horn (or any sound folder). Starts slightly
+    before noon so the horn lands near 12:00.
+  domain: automation
+  source_url: https://github.com/bdonadio/cruise-director/blob/main/blueprints/automation/cruise_director/noon_captain_update.yaml
+  input:
+    weather:
+      name: Weather entity
+      selector:
+        entity:
+          domain: weather
+    start_time:
+      name: Start time
+      description: The message takes ~35 s on Echos; 11:59:20 puts the horn near noon.
+      default: "11:59:20"
+      selector:
+        time: {}
+    outro:
+      name: Outro folder
+      description: Folder under config/cruise_director/ to pick a random sound from.
+      default: horns
+      selector:
+        text: {}
+    targets:
+      name: Speakers
+      default: all
+      selector:
+        select:
+          options: [all, echos, local]
+    home_port:
+      name: Where the ship is
+      default: docked at our home port
+      selector:
+        text: {}
+
+triggers:
+  - trigger: time
+    at: !input start_time
+
+variables:
+  w: !input weather
+  port: !input home_port
+  temp: "{{ state_attr(w, 'temperature') | round(0) | int(0) }}"
+  wind: "{{ state_attr(w, 'wind_speed') | round(0) | int(0) }}"
+  wind_unit: "{{ state_attr(w, 'wind_speed_unit') or 'miles per hour' }}"
+  sky: >-
+    {{ {'clear-night': 'clear', 'cloudy': 'cloudy', 'exceptional': 'rather unusual',
+        'fog': 'foggy', 'hail': 'hailing', 'lightning': 'stormy',
+        'lightning-rainy': 'stormy', 'partlycloudy': 'partly cloudy',
+        'pouring': 'pouring rain', 'rainy': 'rainy', 'snowy': 'snowing',
+        'snowy-rainy': 'sleeting', 'sunny': 'sunny', 'windy': 'windy',
+        'windy-variant': 'windy and cloudy'}.get(states(w), 'pleasant') }}
+
+actions:
+  - action: cruise_director.announce
+    data:
+      outro: !input outro
+      targets: !input targets
+      message: >-
+        Good afternoon ladies and gentlemen, boys and girls. This is your
+        Captain speaking from the bridge with our noon update. We remain
+        {{ port }}, where it is currently {{ temp }} degrees and
+        {{ sky }}{% if wind > 0 %}, with winds around {{ wind }}
+        {{ wind_unit | replace('mph', 'miles per hour') | replace('km/h', 'kilometers per hour') }}{% endif %}.
+        On behalf of the officers and crew, we hope you are having a magical
+        {{ now().strftime('%A') }}. And now, in keeping with our maritime
+        tradition, please stand by for the ship's horn to mark twelve noon,
+        ship time.
+
+mode: single

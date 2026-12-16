@@ -1,0 +1,24 @@
+{
+  "domain": "cruise_director",
+  "name": "Cruise Director",
+  "after_dependencies": [
+    "tts",
+    "notify",
+    "media_player"
+  ],
+  "codeowners": [
+    "@bdonadio"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "ffmpeg"
+  ],
+  "documentation": "https://github.com/bdonadio/cruise-director",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/bdonadio/cruise-director/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

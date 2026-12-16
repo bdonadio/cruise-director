@@ -1,0 +1,70 @@
+# Actions & HTTP API
+
+## Action: `cruise_director.announce`
+
+Chime → message → optional outro, on Echos and/or local speakers. Returns right
+away; playback continues in the background. Announcements are queued, so
+back-to-back calls don't overlap.
+
+| Field | Required | Description |
+|---|---|---|
+| `message` | yes | Text to announce (up to 500 characters) |
+| `chime` | no | Chime name (file in `cruise_director/chimes/` without extension). Defaults to the configured chime |
+| `outro` | no | Folder under `cruise_director/` to pick a random sound from, played after the message (e.g. `horns`) |
+| `targets` | no | `all` (default), `echos` or `local` |
+
+```yaml
+action: cruise_director.announce
+data:
+  message: The pool deck is now closed. Please make your way to the main theater.
+  chime: Bell
+  outro: horns
+  targets: echos
+```
+
+Ideas:
+- Washer or dryer done → "Laundry service has completed your order."
+- Doorbell → "A guest has arrived at the gangway."
+- Bedtime → "The ship will be docking at Dreamland shortly."
+
+## HTTP API
+
+For the iPhone Shortcut and other tools. Authenticate with
+`Authorization: Bearer <token>`, using the token shown in **Configure** or any
+Home Assistant long-lived access token.
+
+### `POST /api/cruise_director/announce`: voice recording
+
+Body: the raw audio file, in any format ffmpeg reads (iPhone `.m4a`, `.wav`, `.mp3`).
+
+| Query | Default | |
+|---|---|---|
+| `targets` | `all` | `all`, `echos`, `local` |
+| `chime` | configured default | chime name |
+
+```sh
+curl -X POST "http://homeassistant.local:8123/api/cruise_director/announce?targets=echos" \
+  -H "Authorization: Bearer $TOKEN" --data-binary @message.m4a
+```
+
+Response: `{"ok": true, "targets": "echos"}`. The clip is built before the response is sent, and playback starts right after.
+
+### `POST /api/cruise_director/announce/text`: text
+
+JSON body `{"message", "chime", "outro", "targets"}`, or a plain-text body (the
+message). Query parameters work too.
+
+```sh
+curl -X POST http://homeassistant.local:8123/api/cruise_director/announce/text \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"message": "Dinner is served", "outro": "horns"}'
+```
+
+### Errors
+
+| Status | Body | Meaning |
+|---|---|---|
+| 400 | `empty body` / `need message; targets all\|echos\|local` / `targets must be all\|echos\|local` | Nothing uploaded, missing message, or bad `targets` |
+| 401 | `bad token` | Wrong or missing token (counts as a failed login) |
+| 422 | `could not process audio` | ffmpeg couldn't read the recording |
+| 503 | | The integration isn't set up |

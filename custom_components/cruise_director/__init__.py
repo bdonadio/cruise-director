@@ -1,0 +1,87 @@
+"""Cruise Director: Disney-cruise-style announcements on Echos and local speakers."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+import voluptuous as vol
+
+from homeassistant.components import persistent_notification
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.typing import ConfigType
+
+from .const import API_PATH, CONF_TOKEN, DOMAIN, PUBLIC_PATH, TARGETS
+from .director import CruiseDirector
+from .views import AlexaSkillView, AnnounceClipView, AnnounceTextView, PublicAudioView
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+ANNOUNCE_SCHEMA = vol.Schema({
+    vol.Required("message"): cv.string,
+    vol.Optional("chime"): cv.string,
+    vol.Optional("outro"): cv.string,
+    vol.Optional("targets", default="all"): vol.In(TARGETS),
+})
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register HTTP views and actions once; they look up the active entry at call time."""
+    for view in (PublicAudioView, AlexaSkillView, AnnounceClipView, AnnounceTextView):
+        hass.http.register_view(view())
+
+    async def announce(call: ServiceCall) -> None:
+        director: CruiseDirector | None = hass.data.get(DOMAIN)
+        if director is None:
+            raise ServiceValidationError("Cruise Director is not set up")
+        # Validate chime/message up front so errors surface in the caller,
+        # then play in the background (local speakers can take a while).
+        await hass.async_add_executor_job(director.resolve_chime, call.data.get("chime"))
+        director.entry.async_create_background_task(
+            hass,
+            director.async_announce_text(call.data["message"], call.data.get("chime"),
+                                         call.data["targets"], call.data.get("outro")),
+            "cruise_director_announce")
+
+    hass.services.async_register(DOMAIN, "announce", announce, schema=ANNOUNCE_SCHEMA)
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    director = CruiseDirector(hass, entry)
+    await director.async_setup()
+    hass.data[DOMAIN] = director
+
+    async def cleanup(_now) -> None:
+        await hass.async_add_executor_job(director.cleanup_clips)
+
+    entry.async_on_unload(async_track_time_interval(hass, cleanup, timedelta(minutes=1)))
+    if not entry.data.get("welcomed"):
+        persistent_notification.async_create(
+            hass,
+            "Cruise Director is set up.\n\n"
+            f"- Sound files: `{director.root}/chimes/` and `{director.root}/horns/`\n"
+            f"- Expose **only** `{PUBLIC_PATH}/` publicly (Amazon must reach it)\n"
+            f"- Alexa skill endpoint: `<public url>{PUBLIC_PATH}/alexa`\n"
+            f"- iPhone Shortcut: POST to `<local url>{API_PATH}/announce`\n"
+            f"- Shortcut token: `{entry.data[CONF_TOKEN]}`\n\n"
+            "The token is also shown under the integration's **Configure** dialog.",
+            title="Cruise Director",
+            notification_id=f"{DOMAIN}_welcome",
+        )
+        hass.config_entries.async_update_entry(entry, data={**entry.data, "welcomed": True})
+    # Added after the welcome update so that update doesn't trigger a reload
+    entry.async_on_unload(entry.add_update_listener(_reload))
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    hass.data.pop(DOMAIN, None)
+    return True
+
+
+async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)

@@ -1,31 +1,81 @@
 # Troubleshooting
 
-Start with the container logs: `docker logs -f cruise-director`.
+Turn on logging first (Settings → Devices & services → Cruise Director → ⋮ →
+**Enable debug logging**), or add this to `configuration.yaml`:
 
-A healthy text announcement looks like:
-
-```
-text announcement (chime=… outro=horns-… targets=all): Good afternoon…
-127.0.0.1    "POST /announce/text" 200
-192.168.x.y  "GET /chimes/<chime>.mp3" 200     ← Sonos (LAN)
-127.0.0.1    "GET /chimes/<chime>.mp3" 200     ← Amazon, via the tunnel (one per Echo)
-127.0.0.1    "GET /chimes/horns-….mp3" 200
+```yaml
+logger:
+  logs:
+    custom_components.cruise_director: info
 ```
 
-| Symptom | Likely cause |
+A good announcement logs `Announced (chime=… outro=… targets=…): <message>`.
+
+## Echos are silent
+
+Work through these in order:
+
+1. **Does AMP work?** Try the plain `notify.alexa_media` test in
+   [Alexa Media Player](alexa-media-player.md#quick-test-before-cruise-director).
+   If that's silent too, AMP is logged out or broken. Check its integration page
+   and Repairs.
+2. **Can Amazon reach your public URL?** From a phone on cellular, open
+   `https://<public url>/api/cruise_director/public/sounds/nope.mp3`. You should
+   get a plain **404** from Home Assistant. Timeouts or tunnel error pages mean
+   Amazon can't reach it. See [Public access](public-access.md).
+3. **Is the Public URL in Configure correct?** It must be the base URL only
+   (`https://host`), HTTPS, and the same host that works in step 2.
+4. **Speaker groups?** Use individual Echos in **Echo devices**.
+
+## Echo says "Sorry, I'm having trouble…", "file not found", or plays the text but skips a sound
+
+Amazon reached the URL but didn't like the audio:
+
+- **Bad certificate:** self-signed or expired. It must be from a public CA.
+- **Stale converted file:** delete `config/cruise_director/.alexa/` and try again.
+  Files are reconverted on the next use.
+- **Very long audio:** more than 240 s total per announcement.
+
+## Works on Sonos/Cast but not Echo
+
+Local speakers fetch from your **local URL**, and Echos from your **public URL**,
+so this almost always means a public-access problem (see above).
+
+## Local speakers silent
+
+- Check the **Local URL** in Configure: the speakers must be able to reach it.
+  Use HA's IP address, not `homeassistant.local`, if a speaker can't resolve
+  mDNS names.
+- Check that the speaker supports `announce: true` (Sonos and Cast do).
+- Text announcements on local speakers need a TTS: set one in Configure, or have
+  Google Translate TTS set up.
+
+## Alexa skill
+
+| Symptom | Fix |
 |---|---|
-| Echos silent, **no** `127.0.0.1 GET` lines | Amazon can't reach the public URL: check `tailscale funnel status`, the policy `funnel` attr, and test the URL from cellular. Or AMP is logged out (HA → Repairs / AMP integration). |
-| Echo says "Simon says…", "sorry, there was a problem", or "file not found" **after** a `200` GET | Audio format: wrong bitrate/sample rate, or embedded album art. Delete `data/chimes-alexa/*` to regenerate with the current converter. |
-| Works on Sonos, not Echo | The same two causes as above. Sonos tolerates both. |
-| Plays on some Echos, not others | Offline device, or a speaker **group** in `echo_targets`. List individual devices. |
-| Alexa does the built-in Announcement instead of the skill | Invocation name collides with a built-in feature. See [alexa-skill.md](alexa-skill.md). |
-| "open cruise director" → Alexa+ answers itself | See the Alexa+ caveats in [alexa-skill.md](alexa-skill.md). Check `last_called_summary`. |
-| `rejected /alexa request: unexpected skill id` | `ALEXA_SKILL_ID` in `.env` doesn't match the console. |
-| `rejected /alexa request: stale timestamp` | Host clock off by more than 150 s. Fix NTP. |
-| Shortcut gets `401 bad token` | Header must be `Authorization: Bearer <token>` exactly. |
-| Shortcut times out away from home | The private port isn't public. Connect Tailscale/VPN. |
-| `home assistant: …` 502 from `/announce` | Wrong `HA_URL`/`HA_WEBHOOK_ID`, or the webhook automation is disabled. |
-| AMP login "There was a problem" | See [alexa-media-player.md](alexa-media-player.md). |
-| Noon horn plays early/late on Sonos | Local horn timing is estimated from word count. Adjust the `2.6` in `cruise_director_say`. |
+| Alexa does its built-in Announcement instead | Invocation name collides; see [Alexa skill → Changing the name](alexa-skill.md#changing-the-name) |
+| "There was a problem with the requested skill's response" | Endpoint URL wrong, or the public path isn't reachable. Check HA logs for `Rejected Alexa request` |
+| Log: `unexpected skill id` | Skill ID in Configure doesn't match the console |
+| Log: `stale timestamp` | Home Assistant's clock is off by more than 150 s |
+| Log: `missing/invalid signature headers` | Not from Amazon. Scanners and manual tests show this; it's harmless |
+| Alexa+ answers by itself | See [Alexa caveats](alexa-skill.md#alexa-caveats) |
 
-Public-port 404s for `/`, `/index.php`, etc. are internet scanners and are expected.
+## iPhone Shortcut
+
+See the table at the end of [iPhone Shortcut](iphone-shortcut.md#if-it-fails).
+
+## Noon horn timing
+
+- **Echos:** the horn plays right after the speech; adjust the start time in the
+  automation.
+- **Local speakers:** timing is estimated at ~2.6 words per second, so there may
+  be a short gap or overlap.
+
+## Getting help
+
+Open an issue with:
+- your HA version and install type
+- the AMP version
+- your public access method
+- the relevant log lines, with URLs and tokens removed

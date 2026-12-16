@@ -1,96 +1,110 @@
-# Cruise Director
+# 🛳️ Cruise Director
 
-Disney-Cruise-style whole-house announcements for Home Assistant and Amazon
-Echo: a custom chime, then your message, played on every Echo plus any
-Sonos/Cast speakers.
+**Cruise-ship-style announcements for Home Assistant and Amazon Echo.**
 
-- **📱 iPhone Shortcut:** "Hey Siri, Ship Announcement" records **your real voice**;
-  everyone hears chime + your recording.
-- **🗣️ Alexa skill:** "Alexa, open Cruise Director" → "What's the announcement?" →
-  chime + Alexa reads it on every Echo.
-- **🕛 Noon Captain's update:** every day at noon, a Captain's update with the
-  live weather, followed by a random ship-horn tune.
+A custom chime, then your message, on every Echo in the house (plus Sonos/Cast
+speakers if you have them), like the shipboard announcements on a Disney
+cruise.
+
+- **📱 Your own voice from your iPhone:** "Hey Siri, Ship Announcement" records
+  you; everyone hears the chime and then your actual recording.
+- **🗣️ From any Echo:** "Alexa, open Cruise Director" → *"What's the
+  announcement?"* → chime + Alexa reads it on every Echo.
+- **🕛 The noon Captain's update:** every day at noon, a Captain's update with
+  your live weather, then a random ship's-horn tune.
+- **🤖 From automations:** one action, `cruise_director.announce`, with an
+  optional random "outro" sound afterward.
+
+> Not affiliated with or endorsed by Disney or Amazon. **No audio is
+> included.** You supply your own chime and horn files.
 
 ## How it works
 
 ```
- 📱 iPhone Shortcut               🗣️ "Alexa, open Cruise Director"      🕛 HA noon automation
-   (records voice)                  Amazon cloud ──HTTPS (signed)──┐      (rest_command)
-        │ POST audio (LAN/VPN, token)                              │            │ POST text
-        ▼                                                          ▼            ▼
- ┌──────────────────────── cruise-director container ─────────────────────────────────┐
- │ private :8095  /announce  /announce/text  /clips  /chimes        (LAN / tailnet)    │
- │ public  127.0.0.1:8096  /alexa (verified)  /clips  /chimes  ◀── Tailscale Funnel ◀─ Internet
- │ ffmpeg: chime + voice → Alexa-spec MP3 (48 kbps, 24 kHz mono)                       │
- └───────────────────────────────┬────────────────────────────────────────────────────┘
-                                 │ HA webhook (local only)
-                                 ▼
-                  Home Assistant  (homeassistant/cruise_director.yaml)
-              ┌──────────────────┴─────────────────────┐
-   Alexa Media Player                         media_player.play_media
-   notify.alexa_media                          announce: true
-   "<audio src='https://…/clip.mp3'/>"         http://<lan-ip>:8095/clips/…
-              │                                        │
-   Amazon cloud fetches the MP3 over                Sonos / Cast speakers
-   the public URL → plays on each Echo              fetch it on the LAN
+ 📱 iPhone Shortcut        🗣️ "Alexa, open Cruise Director"        🤖 Automations
+  records your voice         Amazon sends the transcribed text       cruise_director.announce
+        │                               │                                  │
+        ▼                               ▼                                  ▼
+ ┌──────────────────────── Home Assistant + Cruise Director ────────────────────────┐
+ │  /api/cruise_director/announce        ← recordings (token, home network)          │
+ │  /api/cruise_director/public/alexa    ← Alexa skill (Amazon-signed requests only) │
+ │  ffmpeg: chime + voice → MP3 in the format Alexa requires                         │
+ │  /api/cruise_director/public/…mp3     → audio for Amazon to download              │
+ └──────────────┬───────────────────────────────────────────────┬───────────────────┘
+                │ Alexa Media Player                            │ media_player.play_media
+                │ "<audio src='https://…/public/…mp3'/>"         │ (announce)
+                ▼                                               ▼
+   Amazon's cloud downloads the MP3                    Sonos / Cast speakers
+   over your public HTTPS URL                          fetch it on your network
+   → plays on each Echo
 ```
 
-**Why a public URL is needed:** Echos never download audio from your network.
-Amazon's cloud fetches the MP3 and streams it to the Echo, so clips and chimes
-must be on a public HTTPS address with a trusted certificate. The public
-listener serves only random-named clips (auto-deleted after 15 min), chime/horn
-files, and the signature-verified Alexa endpoint. Everything else is 404.
+**The one hard requirement:** Echos never download audio from your network.
+Amazon's cloud downloads the MP3 and streams it to the Echo, so **Amazon must be
+able to reach `/api/cruise_director/public/` on a public HTTPS URL with a trusted
+certificate**. Nabu Casa, Tailscale Funnel, Cloudflare Tunnel or your own
+reverse proxy all work; see [Public access](docs/public-access.md). Only that
+one path needs to be public.
 
-## What's in the repo
-
-| Path | What |
-|---|---|
-| `app/announcer.py` | HTTP service: builds clips, serves audio, calls the HA webhook |
-| `app/alexa_skill.py` | Self-hosted Alexa skill endpoint with Amazon signature verification |
-| `Dockerfile`, `compose.yaml`, `.env.example` | Container |
-| `homeassistant/cruise_director.yaml` | HA package: scripts, webhook + noon automations, rest_command |
-| `skill/interaction-model.json` | Alexa skill interaction model (paste into the developer console) |
-| `docs/` | Setup for the parts that can't be containerized |
+More detail: [How it works](docs/how-it-works.md).
 
 ## Requirements
 
-- A Docker host on the same LAN as Home Assistant (host networking). Home
-  Assistant OS users: run this on another machine and set `HA_URL` (see
-  [docs/home-assistant.md](docs/home-assistant.md)).
-- Home Assistant with **Alexa Media Player** (custom integration)
-- A public HTTPS path to the host: **Tailscale Funnel** (free) or Cloudflare Tunnel
-- An Amazon developer account (free) for the skill. Same account as your Echos.
-- Your own sound files (not included): a chime and, optionally, horn tunes
+| | |
+|---|---|
+| Home Assistant | 2025.1 or newer (any install type: OS, Container, Core) |
+| [Alexa Media Player](https://github.com/alandtse/alexa_media_player) | Custom integration, logged in to the Amazon account your Echos use |
+| Public HTTPS | Nabu Casa, Tailscale Funnel, Cloudflare Tunnel or a reverse proxy |
+| Sounds | Your own chime (and horn files for the noon update) |
+| Optional: Alexa skill | Free Amazon developer account, same Amazon account as your Echos |
+| Optional: iPhone Shortcut | iPhone on your home Wi-Fi or VPN |
 
-## Setup order
+## Setup
 
-1. [Public HTTPS](docs/public-https.md): Tailscale Funnel to `127.0.0.1:8096`
-2. **Container**
-   ```sh
-   cp .env.example .env && chmod 600 .env    # fill it in
-   mkdir -p data/chimes data/horns && sudo chown -R 1000:1000 data
-   docker compose up -d --build
-   curl http://localhost:8095/health          # {"ok": true}
-   ```
-3. [Sounds](docs/sounds.md): drop your chime into `data/chimes/` and horns into `data/horns/`
-4. [Alexa Media Player](docs/alexa-media-player.md): install and log in, find your Echo entity IDs
-5. [Home Assistant package](docs/home-assistant.md): secrets, speaker lists, weather entity, restart
-6. [iPhone Shortcut](docs/iphone-shortcut.md): first end-to-end test
-7. [Alexa skill](docs/alexa-skill.md): "Alexa, open Cruise Director"
-
-[Troubleshooting](docs/troubleshooting.md)
-
-## API (private port)
-
-All `POST`s need `Authorization: Bearer <ANNOUNCE_TOKEN>`.
-
-| Request | Body | Query / JSON fields |
+| Step | Guide | Time |
 |---|---|---|
-| `POST /announce` | raw audio (any format ffmpeg reads, e.g. iPhone `.m4a`), ≤60 s used | `?chime=<name>&targets=all\|echos\|local` |
-| `POST /announce/text` | JSON or plain text | `message`, `chime`, `targets`, `outro` (folder under `data/`, random file, e.g. `horns`) |
-| `GET /health` | | |
+| 1. Install Alexa Media Player and log in | [Alexa Media Player](docs/alexa-media-player.md) | 10 min |
+| 2. Install Cruise Director | [Installation](docs/installation.md) | 5 min |
+| 3. Make `/api/cruise_director/public/` reachable | [Public access](docs/public-access.md) | 5–20 min |
+| 4. Add your chime and horns | [Sounds](docs/sounds.md) | 5 min |
+| 5. Test from Developer tools | [Installation → Test](docs/installation.md#test-it) | 1 min |
+| 6. iPhone Shortcut | [iPhone Shortcut](docs/iphone-shortcut.md) | 5 min |
+| 7. Alexa skill | [Alexa skill](docs/alexa-skill.md) | 10 min |
+| 8. Noon Captain's update | [Noon announcement](docs/noon-announcement.md) | 2 min |
 
-```sh
-curl -X POST http://<host>:8095/announce/text -H "Authorization: Bearer $TOKEN" \
-  -H 'Content-Type: application/json' -d '{"message":"Dinner is served","outro":"horns"}'
+[Actions & HTTP API](docs/api.md) · [Troubleshooting](docs/troubleshooting.md) ·
+[Standalone container (advanced)](container/README.md)
+
+## Quick install
+
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bdonadio&repository=cruise-director&category=integration)
+
+Or in HACS (the **Marketplace** in Home Assistant 2026.11+): ⋮ → **Custom
+repositories** → `https://github.com/bdonadio/cruise-director`, type
+**Integration** → download **Cruise Director** → restart → **Settings → Devices &
+services → Add integration → Cruise Director**.
+
+## Example
+
+```yaml
+action: cruise_director.announce
+data:
+  message: Dinner is now being served in the main dining room.
+  outro: horns        # optional: random sound from config/cruise_director/horns/
+  targets: all        # all | echos | local
 ```
+
+## Limitations
+
+- **Echo playback goes through Alexa Media Player**, which uses Amazon's
+  unofficial API and breaks from time to time when Amazon changes things.
+- **Echos play one after another, a second or two apart**, not in perfect sync.
+- **Alexa speaker groups can't play custom audio.** List individual Echos.
+- **Alexa+** is unreliable at launching custom skills by voice. "Alexa, open
+  Cruise Director" works best. See [Alexa skill](docs/alexa-skill.md#alexa-caveats).
+- **The Alexa skill uses Alexa's voice**, since Amazon only gives the skill the
+  transcribed text. Use the iPhone Shortcut for your own voice.
+
+## License
+
+[MIT](LICENSE)

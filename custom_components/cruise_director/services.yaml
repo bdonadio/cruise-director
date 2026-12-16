@@ -1,0 +1,24 @@
+announce:
+  fields:
+    message:
+      required: true
+      example: Dinner is served in the main dining room.
+      selector:
+        text:
+          multiline: true
+    chime:
+      example: Shipboard-Announcement-DCL
+      selector:
+        text:
+    outro:
+      example: horns
+      selector:
+        text:
+    targets:
+      default: all
+      selector:
+        select:
+          options:
+            - all
+            - echos
+            - local
