@@ -9,8 +9,8 @@ back-to-back calls don't overlap.
 | Field | Required | Description |
 |---|---|---|
 | `message` | yes | Text to announce (up to 500 characters) |
-| `chime` | no | Chime name (file in `cruise_director/chimes/` without extension). Defaults to the configured chime |
-| `outro` | no | Folder under `cruise_director/` to pick a random sound from, played after the message (e.g. `horns`) |
+| `chime` | no | Chime name (filename without extension in the `chimes` folder). Defaults to the configured chime |
+| `outro` | no | Sound folder (e.g. `horns`) to pick a random sound from, played after the message |
 | `targets` | no | `all` (default), `echos` or `local` |
 
 ```yaml

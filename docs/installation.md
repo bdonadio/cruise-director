@@ -31,15 +31,15 @@ Copy `custom_components/cruise_director/` from this repo into
 | **Text-to-speech for local speakers** | Optional. Any `tts.*` entity. Used only for text announcements on local speakers; Echos use Alexa's voice. If empty, the legacy `tts.google_translate_say` is used when available. |
 | **Public URL** | HTTPS base URL Amazon can reach, e.g. `https://abcd1234.ui.nabu.casa` or `https://myhost.tailnet.ts.net`. Base only, no path. See [Public access](public-access.md). |
 | **Local URL** | How your speakers reach HA on your network, e.g. `http://192.168.1.10:8123` |
-| **Default chime** | Filename without extension from `config/cruise_director/chimes/`. `default` is a three-note chime generated automatically. |
+| **Default chime** | Pick from your chimes. Until you upload one, only `default` (a generated three-note chime) is listed; come back here after [adding sounds](sounds.md). |
 | **Alexa skill ID** | Optional. Fill in later if you set up the [Alexa skill](alexa-skill.md). |
 
 After setup, a notification shows the **token** for the iPhone Shortcut. You can
 always see it again under **Configure**, along with the Shortcut URL and skill
 endpoint.
 
-The integration creates `config/cruise_director/chimes/` and `horns/` on first
-start.
+The integration creates **Media → My media → cruise_director** (with `chimes`
+and `horns` folders) on first start; that's where you [upload sounds](sounds.md).
 
 ## 3. Make the public path reachable
 
@@ -81,5 +81,5 @@ updating.
 ## Removing
 
 Delete the integration under Settings → Devices & services, remove it in HACS,
-and delete `config/cruise_director/` if you don't want your sound files any
-more. Remove the public path from your tunnel/proxy.
+and delete the `cruise_director` folders in Media and in the config folder if
+you don't want your sound files any more. Remove the public path from your tunnel/proxy.

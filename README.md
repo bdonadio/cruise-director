@@ -55,7 +55,7 @@ More detail: [How it works](docs/how-it-works.md).
 | Home Assistant | 2025.1 or newer (any install type: OS, Container, Core) |
 | [Alexa Media Player](https://github.com/alandtse/alexa_media_player) | Custom integration, logged in to the Amazon account your Echos use |
 | Public HTTPS | Nabu Casa, Tailscale Funnel, Cloudflare Tunnel or a reverse proxy |
-| Sounds | Your own chime (and horn files for the noon update) |
+| Sounds | Your own chime (and horn files for the noon update), uploaded through HA's Media panel |
 | Optional: Alexa skill | Free Amazon developer account, same Amazon account as your Echos |
 | Optional: iPhone Shortcut | iPhone on your home Wi-Fi or VPN |
 
@@ -66,7 +66,7 @@ More detail: [How it works](docs/how-it-works.md).
 | 1. Install Alexa Media Player and log in | [Alexa Media Player](docs/alexa-media-player.md) | 10 min |
 | 2. Install Cruise Director | [Installation](docs/installation.md) | 5 min |
 | 3. Make `/api/cruise_director/public/` reachable | [Public access](docs/public-access.md) | 5–20 min |
-| 4. Add your chime and horns | [Sounds](docs/sounds.md) | 5 min |
+| 4. Upload your chime and horns (Media panel) | [Sounds](docs/sounds.md) | 5 min |
 | 5. Test from Developer tools | [Installation → Test](docs/installation.md#test-it) | 1 min |
 | 6. iPhone Shortcut | [iPhone Shortcut](docs/iphone-shortcut.md) | 5 min |
 | 7. Alexa skill | [Alexa skill](docs/alexa-skill.md) | 10 min |
@@ -90,7 +90,7 @@ services → Add integration → Cruise Director**.
 action: cruise_director.announce
 data:
   message: Dinner is now being served in the main dining room.
-  outro: horns        # optional: random sound from config/cruise_director/horns/
+  outro: horns        # optional: random sound from the horns folder
   targets: all        # all | echos | local
 ```
 

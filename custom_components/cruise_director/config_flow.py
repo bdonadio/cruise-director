@@ -26,11 +26,12 @@ from .const import (
     DOMAIN,
     PUBLIC_PATH,
 )
+from .director import list_sounds, sound_roots
 
 URL = selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.URL))
 
 
-def _schema() -> vol.Schema:
+def _schema(chimes: list[str]) -> vol.Schema:
     return vol.Schema({
         vol.Optional(CONF_ECHO_TARGETS, default=[]): selector.EntitySelector(
             selector.EntitySelectorConfig(domain="media_player", integration="alexa_media",
@@ -41,9 +42,16 @@ def _schema() -> vol.Schema:
             selector.EntitySelectorConfig(domain="tts")),
         vol.Required(CONF_PUBLIC_URL): URL,
         vol.Required(CONF_LOCAL_URL): URL,
-        vol.Required(CONF_DEFAULT_CHIME, default=DEFAULT_CHIME): str,
+        vol.Required(CONF_DEFAULT_CHIME, default=DEFAULT_CHIME): selector.SelectSelector(
+            selector.SelectSelectorConfig(options=chimes, custom_value=True,
+                                          mode=selector.SelectSelectorMode.DROPDOWN)),
         vol.Optional(CONF_SKILL_ID, default=""): str,
     })
+
+
+async def _chimes(hass: HomeAssistant, current: str | None = None) -> list[str]:
+    names = await hass.async_add_executor_job(list_sounds, sound_roots(hass), "chimes")
+    return sorted({*names, DEFAULT_CHIME, *([current] if current else [])}, key=str.lower)
 
 
 def _guess_urls(hass: HomeAssistant) -> dict[str, str]:
@@ -92,7 +100,7 @@ class CruiseDirectorConfigFlow(ConfigFlow, domain=DOMAIN):
         suggested = user_input or _guess_urls(self.hass)
         return self.async_show_form(
             step_id="user",
-            data_schema=self.add_suggested_values_to_schema(_schema(), suggested),
+            data_schema=self.add_suggested_values_to_schema(_schema(await _chimes(self.hass)), suggested),
             errors=errors,
             description_placeholders=_placeholders(),
         )
@@ -113,7 +121,8 @@ class CruiseDirectorOptionsFlow(OptionsFlow):
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                _schema(), user_input or dict(self.config_entry.options)),
+                _schema(await _chimes(self.hass, self.config_entry.options.get(CONF_DEFAULT_CHIME))),
+                user_input or dict(self.config_entry.options)),
             errors=errors,
             description_placeholders=_placeholders(self.config_entry.data[CONF_TOKEN]),
         )

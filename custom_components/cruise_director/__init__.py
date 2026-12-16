@@ -63,7 +63,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         persistent_notification.async_create(
             hass,
             "Cruise Director is set up.\n\n"
-            f"- Sound files: `{director.root}/chimes/` and `{director.root}/horns/`\n"
+            "- Sounds: upload them in **Media → My media → cruise_director → chimes / horns**"
+            f" (or put them in `{director.root}/chimes/` and `horns/`)\n"
             f"- Expose **only** `{PUBLIC_PATH}/` publicly (Amazon must reach it)\n"
             f"- Alexa skill endpoint: `<public url>{PUBLIC_PATH}/alexa`\n"
             f"- iPhone Shortcut: POST to `<local url>{API_PATH}/announce`\n"

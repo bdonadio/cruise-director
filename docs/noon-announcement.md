@@ -2,8 +2,8 @@
 
 On cruise ships the Captain gives a noon update from the bridge (position,
 weather, a friendly sign-off), and then the ship's horn sounds. This blueprint
-recreates that with your live weather and a random horn from
-`config/cruise_director/horns/`.
+recreates that with your live weather and a random horn from your `horns`
+folder.
 
 > *"Good afternoon ladies and gentlemen, boys and girls. This is your Captain
 > speaking from the bridge with our noon update. We remain docked at our home
@@ -14,7 +14,7 @@ recreates that with your live weather and a random horn from
 
 ## Set it up
 
-1. Put some horn sounds in `config/cruise_director/horns/` ([Sounds](sounds.md)).
+1. Upload some horn sounds to **Media → My media → cruise_director → horns** ([Sounds](sounds.md)).
 2. Import the blueprint:
 
    [![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fbdonadio%2Fcruise-director%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fcruise_director%2Fnoon_captain_update.yaml)

@@ -20,7 +20,7 @@ blueprint:
         time: {}
     outro:
       name: Outro folder
-      description: Folder under config/cruise_director/ to pick a random sound from.
+      description: Sound folder (Media → cruise_director) to pick a random sound from.
       default: horns
       selector:
         text: {}

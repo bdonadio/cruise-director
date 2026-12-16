@@ -26,6 +26,7 @@ from .const import (
     CONF_PUBLIC_URL,
     CONF_TTS_ENTITY,
     DEFAULT_CHIME,
+    DOMAIN,
     MAX_SECONDS,
     MAX_TEXT,
     PUBLIC_PATH,
@@ -43,13 +44,38 @@ def _safe(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]", "_", name)[:48]
 
 
+def _valid_name(name: str | None) -> bool:
+    """Sound/folder names come from users and filenames: allow spaces etc., never paths."""
+    return bool(name) and len(name) <= 100 and not name.startswith(".") and not any(
+        c in name for c in "/\\\0")
+
+
+def sound_roots(hass: HomeAssistant) -> list[Path]:
+    """Folders holding chimes/ and outro folders: the config folder, then Media."""
+    roots = [Path(hass.config.path(DOMAIN))]
+    if media := hass.config.media_dirs.get("local"):
+        roots.append(Path(media) / DOMAIN)
+    return roots
+
+
+def list_sounds(roots: list[Path], folder: str) -> list[str]:
+    """Sorted, de-duplicated sound names (filename without extension) in a folder."""
+    names = set()
+    for root in roots:
+        d = root / folder
+        if d.is_dir():
+            names.update(p.stem for p in d.iterdir() if p.is_file() and not p.name.startswith("."))
+    return sorted(names, key=str.lower)
+
+
 class CruiseDirector:
     """Builds announcements and plays them on Echos and local speakers."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self.entry = entry
-        self.root = Path(hass.config.path("cruise_director"))
+        self.roots = sound_roots(hass)
+        self.root = self.roots[0]  # config/cruise_director: generated files live here
         self.chimes = self.root / "chimes"
         self.cache = self.root / ".alexa"  # Alexa-spec copies of chimes/outros
         self.clips = self.root / ".clips"
@@ -72,29 +98,38 @@ class CruiseDirector:
 
     async def async_setup(self) -> None:
         await self.hass.async_add_executor_job(self._make_dirs)
-        if await self.hass.async_add_executor_job(self._find, self.chimes, DEFAULT_CHIME) is None:
+        if await self.hass.async_add_executor_job(self._find, "chimes", DEFAULT_CHIME) is None:
             await self._synth_default_chime()
 
     def _make_dirs(self) -> None:
-        for d in (self.chimes, self.root / "horns", self.cache, self.clips):
+        for d in (self.cache, self.clips):
             d.mkdir(parents=True, exist_ok=True)
+        for root in self.roots:
+            for sub in ("chimes", "horns"):
+                try:
+                    (root / sub).mkdir(parents=True, exist_ok=True)
+                except OSError as err:  # e.g. read-only media folder
+                    _LOGGER.warning("Could not create %s: %s", root / sub, err)
 
-    @staticmethod
-    def _find(folder: Path, name: str) -> Path | None:
-        if not NAME_RE.match(name or ""):
-            return None
-        return next((p for p in folder.glob(f"{name}.*") if p.is_file()), None)
+    def _files(self, folder: str) -> list[Path]:
+        if not _valid_name(folder):
+            return []
+        return [p for root in self.roots if (root / folder).is_dir()
+                for p in (root / folder).iterdir()
+                if p.is_file() and not p.name.startswith(".")]
 
-    def _pick(self, folder_name: str) -> Path | None:
-        if not NAME_RE.match(folder_name or "") or folder_name.startswith("."):
+    def _find(self, folder: str, name: str) -> Path | None:
+        if not _valid_name(name):
             return None
-        files = [p for p in (self.root / folder_name).glob("*")
-                 if p.is_file() and not p.name.startswith(".")]
+        return next((p for p in self._files(folder) if p.stem == name), None)
+
+    def _pick(self, folder: str) -> Path | None:
+        files = self._files(folder)
         return random.choice(files) if files else None
 
     def resolve_chime(self, name: str | None) -> Path:
         for candidate in (name, self.opts.get(CONF_DEFAULT_CHIME), DEFAULT_CHIME):
-            if candidate and (path := self._find(self.chimes, candidate)):
+            if candidate and (path := self._find("chimes", candidate)):
                 return path
         raise HomeAssistantError("No chime found in cruise_director/chimes")
 

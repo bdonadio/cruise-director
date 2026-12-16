@@ -26,7 +26,7 @@
           "tts_entity": "Used to speak text announcements on local speakers. Echos use Alexa's own voice.",
           "public_url": "HTTPS base URL that Amazon can reach, such as your Nabu Casa or Tailscale Funnel address",
           "local_url": "Base URL your local speakers use to reach Home Assistant, using its IP address and port",
-          "default_chime": "Filename without extension from config/cruise_director/chimes/. 'default' is generated automatically.",
+          "default_chime": "Chimes you uploaded to Media › cruise_director › chimes, or put in config/cruise_director/chimes. 'default' is generated automatically.",
           "skill_id": "amzn1.ask.skill.… from the Alexa developer console. Leave empty if you don't use the skill."
         }
       }
@@ -56,7 +56,7 @@
           "tts_entity": "Used to speak text announcements on local speakers. Echos use Alexa's own voice.",
           "public_url": "HTTPS base URL that Amazon can reach",
           "local_url": "Base URL your local speakers use to reach Home Assistant",
-          "default_chime": "Filename without extension from config/cruise_director/chimes/",
+          "default_chime": "Chimes you uploaded to Media › cruise_director › chimes, or put in config/cruise_director/chimes. 'default' is generated automatically.",
           "skill_id": "amzn1.ask.skill.… from the Alexa developer console"
         }
       }
@@ -67,10 +67,22 @@
       "name": "Announce",
       "description": "Chime, then the message spoken on every Echo and local speaker, then an optional outro sound.",
       "fields": {
-        "message": {"name": "Message", "description": "What to announce."},
-        "chime": {"name": "Chime", "description": "Chime name (file in cruise_director/chimes/ without extension). Defaults to the configured chime."},
-        "outro": {"name": "Outro folder", "description": "Folder under cruise_director/ to pick a random sound from after the message, e.g. horns."},
-        "targets": {"name": "Targets", "description": "Which speakers to use."}
+        "message": {
+          "name": "Message",
+          "description": "What to announce."
+        },
+        "chime": {
+          "name": "Chime",
+          "description": "Chime name (filename without extension) from the chimes folder. Defaults to the configured chime."
+        },
+        "outro": {
+          "name": "Outro folder",
+          "description": "Sound folder (e.g. horns) in Media › cruise_director or config/cruise_director; a random file from it plays after the message."
+        },
+        "targets": {
+          "name": "Targets",
+          "description": "Which speakers to use."
+        }
       }
     }
   }

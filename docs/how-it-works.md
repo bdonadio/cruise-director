@@ -91,9 +91,12 @@ Only `/api/cruise_director/public/` needs to be reachable from the internet.
 ## Files
 
 ```
-config/cruise_director/
+media/cruise_director/        (Media panel → My media → cruise_director)
 ├── chimes/     your chimes; the filename without extension is the chime name
-├── horns/      your noon outro sounds (any folder name works as an outro pool)
+└── horns/      your noon outro sounds (any folder works as an outro pool)
+
+config/cruise_director/
+├── chimes/, horns/   also searched (checked first)
 ├── .alexa/     generated: Alexa-format copies (safe to delete)
 └── .clips/     generated: voice clips, auto-deleted after 15 minutes
 ```

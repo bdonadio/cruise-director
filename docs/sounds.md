@@ -1,52 +1,69 @@
 # Sounds: chimes and horns
 
-**No audio is included.** Bring your own files and put them in Home Assistant's
-config folder:
+**No audio is included.** You add your own:
 
-```
-config/cruise_director/
-├── chimes/   chimes played before every announcement
-└── horns/    sounds picked at random for the noon update (outro)
-```
+| Folder | What it's for |
+|---|---|
+| `chimes` | Played before every announcement. Pick the default in **Configure**. |
+| `horns` | Outro pool for the noon update; one is picked at random each time. |
 
-Ways to get files there: the **File editor** or **Studio Code Server** add-ons,
-the **Samba share** add-on (`\\homeassistant\config`), SSH/SCP, or your Docker
-host's filesystem.
+## Uploading (works on every install, no add-ons)
 
-## Chimes
+1. Sidebar → **Media** → **My media** → open **cruise_director**. The
+   integration creates it, with `chimes` and `horns` inside, on first start.
+2. Open **chimes** (or **horns**) → **Upload** (top right) → choose your files.
+   Works from a phone or a computer.
+3. For a new chime, go to **Settings → Devices & services → Cruise Director →
+   Configure** and pick it in **Default chime**.
 
-- Any audio format ffmpeg can read (MP3, M4A, WAV…). Keep it short, 2–5 seconds.
-- The **chime name** is the filename without extension, e.g.
-  `chimes/Shipboard-Announcement.mp3` → `Shipboard-Announcement`.
-- Names may use letters, digits, `-` and `_` only (no spaces).
-- Set the default under **Configure → Default chime**. Pick a different one per
-  announcement with `chime:` on the action or `?chime=` on the Shortcut URL.
-- `default` is a three-note chime the integration generates if it's missing.
+New horns are picked up immediately; no restart or reload needed.
 
-## Horns / outros
+> **Docker (Home Assistant Container) users:** HA's Media folder is `/media`
+> inside the container. Mount a host folder there (e.g. `- ./media:/media`), or
+> anything uploaded through the Media panel is lost when the container is
+> recreated. Alternatively, use the config folder (below), which is already
+> persistent.
 
-- Drop any number of files in `horns/`. Any filename works, including spaces.
-- Each announcement with `outro: horns` picks one at random. Add or remove
-  files any time; no restart needed.
-- **Any folder** under `config/cruise_director/` works as an outro pool, e.g.
-  `fanfares/` → `outro: fanfares`.
+### Alternative: the config folder
 
-### Where to find cruise-style sounds
+The integration also reads `config/cruise_director/chimes/` and
+`config/cruise_director/horns/`. Copy files there with the **Samba share**,
+**Studio Code Server** or **File editor** add-ons, SSH, or your Docker host's
+filesystem. If the same name exists in both places, the config folder wins.
 
-- Search for "cruise ship announcement chime" or "ship horn" on free sound-effect
-  sites like freesound.org (check each file's license).
-- Disney Cruise Line fans share the ships' horn tunes ("When You Wish Upon a
-  Star", "A Pirate's Life for Me", "Be Our Guest"…) as ringtone downloads. These
-  are recordings of copyrighted music, fine for your own home but **don't
-  redistribute them**, including in forks of this repo.
-- Or record your own.
+## Names
+
+- The **sound name** is the filename without its extension:
+  `Shipboard Announcement.mp3` → `Shipboard Announcement`. Spaces are fine.
+- Any format ffmpeg reads: MP3, M4A, WAV, etc.
+- Keep chimes short (2–5 seconds). Horns are typically 5–20 seconds.
+- `default` is a three-note chime the integration generates if missing.
+
+## Your own outro pools
+
+Any folder next to `chimes` and `horns` works as an outro pool, e.g. create
+`fanfares`, upload sounds, and use `outro: fanfares` on
+`cruise_director.announce`.
+
+## Where to find cruise-style sounds
+
+- **Disney Cruise Line horn tunes:** [DisneyCruiseLineBlog.com](https://disneycruiselineblog.com)
+  has posted free ringtone recordings of the ships' horns ("When You Wish Upon a
+  Star", "Do You Want to Build a Snowman?", the Star Wars Day at Sea horn and
+  more). Search the site for "ringtone". These are recordings of copyrighted
+  music made aboard the ships: fine for your own home, but **don't redistribute
+  them**, including in forks of this repo.
+- **Generic chimes and ship horns:** free sound-effect sites such as
+  [freesound.org](https://freesound.org). Check each file's license.
+- **Record your own** with the iPhone Voice Memos app, then upload the `.m4a`.
 
 ## Format (automatic)
 
 Alexa plays only MP3 at 48 kbps and 16/22.05/24 kHz. Every chime and outro is
-converted to that the first time it's used, cached in `config/cruise_director/.alexa/`,
-and rebuilt when you replace the source file. Embedded album art and tags are
-stripped, because Alexa rejects MP3s containing a cover image.
+converted to that the first time it's used, cached in
+`config/cruise_director/.alexa/`, and rebuilt when you replace the source file.
+Embedded album art and tags are stripped, because Alexa rejects MP3s that contain
+a cover image, which is common in ringtone downloads.
 
 Total audio per Alexa response must be under 240 seconds. That matters only for
 very long recordings plus long outros.
