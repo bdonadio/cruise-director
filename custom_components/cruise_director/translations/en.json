@@ -4,7 +4,7 @@
       "single_instance_allowed": "Cruise Director is already set up. Use Configure to change it."
     },
     "error": {
-      "bad_url": "Enter just the base URL, e.g. https://example.com (no /api/... path).",
+      "bad_url": "Enter just the base URL (scheme and host, no /api/... path).",
       "public_https": "Amazon only fetches audio over HTTPS with a trusted certificate."
     },
     "step": {
@@ -24,8 +24,8 @@
           "echo_targets": "Alexa Media Player devices. Pick individual Echos; speaker groups don't play custom audio.",
           "local_targets": "Speakers that support announcements. Leave empty if you only have Echos.",
           "tts_entity": "Used to speak text announcements on local speakers. Echos use Alexa's own voice.",
-          "public_url": "HTTPS base URL that Amazon can reach, e.g. https://xxxx.ui.nabu.casa",
-          "local_url": "Base URL your local speakers use to reach Home Assistant, e.g. http://192.168.1.10:8123",
+          "public_url": "HTTPS base URL that Amazon can reach, such as your Nabu Casa or Tailscale Funnel address",
+          "local_url": "Base URL your local speakers use to reach Home Assistant, using its IP address and port",
           "default_chime": "Filename without extension from config/cruise_director/chimes/. 'default' is generated automatically.",
           "skill_id": "amzn1.ask.skill.… from the Alexa developer console. Leave empty if you don't use the skill."
         }
@@ -34,7 +34,7 @@
   },
   "options": {
     "error": {
-      "bad_url": "Enter just the base URL, e.g. https://example.com (no /api/... path).",
+      "bad_url": "Enter just the base URL (scheme and host, no /api/... path).",
       "public_https": "Amazon only fetches audio over HTTPS with a trusted certificate."
     },
     "step": {
