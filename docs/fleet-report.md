@@ -1,0 +1,71 @@
+# Fleet report
+
+An optional line in the [noon Captain's update](noon-announcement.md) about
+where a random Disney Cruise Line ship is today:
+
+> *"Meanwhile, elsewhere in the fleet, the Disney Wish is visiting Nassau,
+> Bahamas, on a 3-night Bahamian cruise from Port Canaveral. It's currently 75
+> degrees and cloudy there."*
+
+> *"Meanwhile, elsewhere in the fleet, the Disney Wonder is enjoying a day at
+> sea on a 4-night Baja cruise from San Diego, sailing toward Catalina Island,
+> California."*
+
+When a ship is several time zones away, it says the local time instead:
+*"It's 8 in the morning there, 32 degrees and drizzly."*
+
+## Turn it on or off
+
+The **Fleet report** switch (`switch.cruise_director_fleet_report`, under
+Settings → Devices & services → Cruise Director) is **off** by default. Flip it
+from the device page or a dashboard, or in automations with `switch.turn_on` /
+`switch.turn_off`. It remembers its state across restarts.
+
+When it's off, the noon update is exactly as before, and the horn still lands
+at noon (the automation waits out the time the fleet line would have taken).
+
+## Where the data comes from
+
+| What | Source | Notes |
+|---|---|---|
+| Today's port and itinerary for each ship | [DisneyCruiseLineBlog.com](https://disneycruiselineblog.com) "Current Ship Locations" page | A fan site. Read at most **once a day** (cached), plus a retry every 30 minutes if it fails |
+| Port coordinates | Open-Meteo geocoding, plus a built-in table for Disney's private islands and Caribbean ports with ambiguous names | Cached |
+| Weather in port | [Open-Meteo](https://open-meteo.com) | Free, no API key. In °F or °C to match your Home Assistant units |
+
+These are **scheduled** ports, not live GPS positions. A port day reports the
+weather there; a day at sea says where the ship is headed.
+
+Ships in port are three times as likely to be picked as ships at sea, since
+port days come with weather.
+
+If any source is unreachable or the page layout changes, the line is simply
+left out that day and a warning is logged. The rest of the announcement plays
+as usual.
+
+## Use it elsewhere: `cruise_director.fleet_report`
+
+The action returns the sentence plus details, for use in your own automations
+or a dashboard:
+
+```yaml
+action: cruise_director.fleet_report
+data:
+  ship: Wish        # optional; random if omitted
+response_variable: fleet
+```
+
+```yaml
+enabled: true
+message: Meanwhile, elsewhere in the fleet, the Disney Wish is visiting Nassau, ...
+ship: Disney Wish
+port: Nassau, Bahamas
+at_sea: false
+sailing: 3-Night Bahamian Cruise from Port Canaveral
+next_port: Castaway Cay
+temperature: 75
+conditions: cloudy
+```
+
+With the switch off it returns `enabled: false` and an empty `message`, so
+`{{ fleet.message }}` can be dropped into any announcement unconditionally.
+To try it, use **Developer tools → Actions** with the switch on.

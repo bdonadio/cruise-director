@@ -3,7 +3,8 @@ blueprint:
   description: >-
     A Disney-cruise-style Captain's noon update with the current weather,
     followed by a random ship horn (or any sound folder). Starts slightly
-    before noon so the horn lands near 12:00.
+    before noon so the horn lands near 12:00. Turn on the Cruise Director
+    "Fleet report" switch to add where a random Disney ship is today.
   domain: automation
   source_url: https://github.com/bdonadio/cruise-director/blob/main/blueprints/automation/cruise_director/noon_captain_update.yaml
   input:
@@ -14,8 +15,11 @@ blueprint:
           domain: weather
     start_time:
       name: Start time
-      description: The message takes ~35 s on Echos; 11:59:20 puts the horn near noon.
-      default: "11:59:20"
+      description: >-
+        The message takes ~35 s on Echos, plus up to ~13 s reserved for the
+        fleet report (unused time is waited out first). 11:59:06 puts the
+        horn near noon.
+      default: "11:59:06"
       selector:
         time: {}
     outro:
@@ -55,6 +59,16 @@ variables:
         'windy-variant': 'windy and cloudy'}.get(states(w), 'pleasant') }}
 
 actions:
+  # Empty message when the Fleet report switch is off or there's no data.
+  - action: cruise_director.fleet_report
+    response_variable: fleet
+    continue_on_error: true
+  # Keep the horn on time: wait out the ~13 s the fleet sentence didn't use
+  # (Alexa speaks ~2.6 words per second).
+  - delay:
+      seconds: >-
+        {{ [0, 13 - ((fleet.message if fleet is defined else '') | wordcount) / 2.6]
+           | max | round(0) | int }}
   - action: cruise_director.announce
     data:
       outro: !input outro
@@ -65,6 +79,7 @@ actions:
         {{ port }}, where it is currently {{ temp }} degrees and
         {{ sky }}{% if wind > 0 %}, with winds around {{ wind }}
         {{ wind_unit | replace('mph', 'miles per hour') | replace('km/h', 'kilometers per hour') }}{% endif %}.
+        {{ fleet.message if fleet is defined else '' }}
         On behalf of the officers and crew, we hope you are having a magical
         {{ now().strftime('%A') }}. And now, in keeping with our maritime
         tradition, please stand by for the ship's horn to mark twelve noon,

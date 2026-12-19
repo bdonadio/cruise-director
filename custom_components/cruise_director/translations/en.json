@@ -84,6 +84,23 @@
           "description": "Which speakers to use."
         }
       }
+    },
+    "fleet_report": {
+      "name": "Fleet report",
+      "description": "Returns a sentence about where a random Disney Cruise Line ship is today, with the weather in port. Returns an empty message when the Fleet report switch is off or no schedule is available, so it can be appended to announcements as-is.",
+      "fields": {
+        "ship": {
+          "name": "Ship",
+          "description": "Report on this ship instead of a random one, e.g. Wish."
+        }
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "fleet_report": {
+        "name": "Fleet report"
+      }
     }
   }
 }

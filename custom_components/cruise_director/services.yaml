@@ -22,3 +22,19 @@ announce:
             - all
             - echos
             - local
+fleet_report:
+  fields:
+    ship:
+      example: Wish
+      selector:
+        select:
+          custom_value: true
+          options:
+            - Magic
+            - Wonder
+            - Dream
+            - Fantasy
+            - Wish
+            - Treasure
+            - Destiny
+            - Adventure

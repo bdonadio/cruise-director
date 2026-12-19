@@ -12,6 +12,9 @@ folder.
 > magical Friday. And now, in keeping with our maritime tradition, please stand
 > by for the ship's horn to mark twelve noon, ship time."* 🎺
 
+Optionally, the Captain also reports on a real Disney ship. See
+[Fleet report](fleet-report.md).
+
 ## Set it up
 
 1. Upload some horn sounds to **Media → My media → cruise_director → horns** ([Sounds](sounds.md)).
@@ -26,7 +29,7 @@ folder.
 | Input | Notes |
 |---|---|
 | Weather entity | Any `weather.*` entity |
-| Start time | Default `11:59:20`. The Echo version takes about 35 s, so the horn lands near 12:00 |
+| Start time | Default `11:59:06`. The Echo version takes about 35 s, plus up to 13 s reserved for the fleet report (unused time is waited out), so the horn lands near 12:00 |
 | Outro folder | Default `horns` |
 | Speakers | `all`, `echos` or `local` |
 | Where the ship is | Finishes "We remain ___". Default: `docked at our home port` |
@@ -38,6 +41,8 @@ folder.
 - **Wording:** take control of the automation (⋮ → *Take control*) to edit the
   message, or copy the `cruise_director.announce` action into your own
   automation.
+- **Fleet report:** turn on the Cruise Director **Fleet report** switch to add
+  where a random Disney ship is today ([details](fleet-report.md)).
 - **Test it now:** open the automation → ⋮ → **Run actions**.
 
 ## Same thing as plain YAML

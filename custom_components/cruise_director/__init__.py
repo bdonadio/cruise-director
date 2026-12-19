@@ -8,7 +8,8 @@ import voluptuous as vol
 
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_time_interval
@@ -19,6 +20,7 @@ from .director import CruiseDirector
 from .views import AlexaSkillView, AnnounceClipView, AnnounceTextView, PublicAudioView
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+PLATFORMS = [Platform.SWITCH]
 
 ANNOUNCE_SCHEMA = vol.Schema({
     vol.Required("message"): cv.string,
@@ -26,6 +28,7 @@ ANNOUNCE_SCHEMA = vol.Schema({
     vol.Optional("outro"): cv.string,
     vol.Optional("targets", default="all"): vol.In(TARGETS),
 })
+FLEET_SCHEMA = vol.Schema({vol.Optional("ship"): cv.string})
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -47,6 +50,19 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             "cruise_director_announce")
 
     hass.services.async_register(DOMAIN, "announce", announce, schema=ANNOUNCE_SCHEMA)
+
+    async def fleet_report(call: ServiceCall) -> ServiceResponse:
+        director: CruiseDirector | None = hass.data.get(DOMAIN)
+        if director is None:
+            raise ServiceValidationError("Cruise Director is not set up")
+        # An empty message (switch off, or no data today) lets automations
+        # append the result unconditionally.
+        if not director.fleet.enabled:
+            return {"enabled": False, "message": ""}
+        return {"enabled": True, **await director.fleet.async_report(call.data.get("ship"))}
+
+    hass.services.async_register(DOMAIN, "fleet_report", fleet_report, schema=FLEET_SCHEMA,
+                                 supports_response=SupportsResponse.ONLY)
     return True
 
 
@@ -54,6 +70,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     director = CruiseDirector(hass, entry)
     await director.async_setup()
     hass.data[DOMAIN] = director
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     async def cleanup(_now) -> None:
         await hass.async_add_executor_job(director.cleanup_clips)
@@ -80,8 +97,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    hass.data.pop(DOMAIN, None)
-    return True
+    if unloaded := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        hass.data.pop(DOMAIN, None)
+    return unloaded
 
 
 async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:

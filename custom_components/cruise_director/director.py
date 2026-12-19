@@ -31,6 +31,7 @@ from .const import (
     MAX_TEXT,
     PUBLIC_PATH,
 )
+from .fleet import FleetReporter
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -83,6 +84,7 @@ class CruiseDirector:
         self.ffmpeg = ffmpeg
         self.ffprobe = str(Path(ffmpeg).with_name("ffprobe"))
         self._lock = asyncio.Lock()
+        self.fleet = FleetReporter(hass)
 
     # ---- options -------------------------------------------------------
 

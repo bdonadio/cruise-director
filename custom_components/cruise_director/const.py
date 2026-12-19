@@ -22,4 +22,8 @@ TARGETS = ("all", "echos", "local")
 
 CLIP_TTL = 900  # seconds
 MAX_SECONDS = 60  # recording cap; Alexa's hard limit is 240s total
-MAX_TEXT = 500
+MAX_TEXT = 1000
+
+# Fleet report: today's Disney Cruise Line ports, fetched at most once a day.
+FLEET_SOURCE_URL = "https://disneycruiselineblog.com/current-ship-locations/"
+USER_AGENT = "CruiseDirector (Home Assistant; +https://github.com/bdonadio/cruise-director)"

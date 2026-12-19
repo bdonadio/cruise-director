@@ -8,7 +8,7 @@ back-to-back calls don't overlap.
 
 | Field | Required | Description |
 |---|---|---|
-| `message` | yes | Text to announce (up to 500 characters) |
+| `message` | yes | Text to announce (up to 1000 characters) |
 | `chime` | no | Chime name (filename without extension in the `chimes` folder). Defaults to the configured chime |
 | `outro` | no | Sound folder (e.g. `horns`) to pick a random sound from, played after the message |
 | `targets` | no | `all` (default), `echos` or `local` |
@@ -26,6 +26,19 @@ Ideas:
 - Washer or dryer done → "Laundry service has completed your order."
 - Doorbell → "A guest has arrived at the gangway."
 - Bedtime → "The ship will be docking at Dreamland shortly."
+
+## Action: `cruise_director.fleet_report`
+
+Returns a sentence about where a random Disney Cruise Line ship is today, with
+the weather in port. Empty when the **Fleet report** switch is off. See
+[Fleet report](fleet-report.md) for the fields and data sources.
+
+```yaml
+action: cruise_director.fleet_report
+data:
+  ship: Wish        # optional
+response_variable: fleet
+```
 
 ## HTTP API
 
