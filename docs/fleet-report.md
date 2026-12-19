@@ -38,8 +38,8 @@ it waits at least 30 minutes before trying again. A Home Assistant restart
 clears the cache, so the next report after a restart reads the page again.
 Weather is fetched for the one chosen port each time a report runs.
 
-> **Please be considerate of DisneyCruiseLineBlog.com.** It's a fan site run
-> by volunteers, not an API, and it pays for its own hosting. The built-in
+> **Please be considerate of DisneyCruiseLineBlog.com.** It's an independent
+> fan site, not an API, and every request costs it bandwidth. The built-in
 > once-a-day cache keeps the load tiny, so please don't work around it:
 > - Use the fleet report for occasional announcements like the noon update,
 >   not on a short timer or many times an hour.
