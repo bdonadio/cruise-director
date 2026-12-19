@@ -28,9 +28,15 @@ at noon (the automation waits out the time the fleet line would have taken).
 
 | What | Source | Notes |
 |---|---|---|
-| Today's port and itinerary for each ship | [DisneyCruiseLineBlog.com](https://disneycruiselineblog.com) "Current Ship Locations" page | A fan site. Read at most **once a day** (cached), plus a retry every 30 minutes if it fails |
+| Today's port and itinerary for each ship | [DisneyCruiseLineBlog.com](https://disneycruiselineblog.com) "Current Ship Locations" page | A fan site. Read only when the report runs, then cached for the rest of the day. No background polling |
 | Port coordinates | Open-Meteo geocoding, plus a built-in table for Disney's private islands and Caribbean ports with ambiguous names | Cached |
 | Weather in port | [Open-Meteo](https://open-meteo.com) | Free, no API key. In °F or °C to match your Home Assistant units |
+
+Nothing runs in the background. With the noon automation, that's **one page
+request a day**. More calls the same day use the cache. After a failed fetch
+it waits at least 30 minutes before trying again. A Home Assistant restart
+clears the cache, so the next report after a restart reads the page again.
+Weather is fetched for the one chosen port each time a report runs.
 
 These are **scheduled** ports, not live GPS positions. A port day reports the
 weather there; a day at sea says where the ship is headed.
