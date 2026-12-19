@@ -38,6 +38,16 @@ it waits at least 30 minutes before trying again. A Home Assistant restart
 clears the cache, so the next report after a restart reads the page again.
 Weather is fetched for the one chosen port each time a report runs.
 
+> **Please be considerate of DisneyCruiseLineBlog.com.** It's a fan site run
+> by volunteers, not an API, and it pays for its own hosting. The built-in
+> once-a-day cache keeps the load tiny, so please don't work around it:
+> - Use the fleet report for occasional announcements like the noon update,
+>   not on a short timer or many times an hour.
+> - Don't restart Home Assistant or reload the integration just to get fresh
+>   data; the ports only change once a day anyway.
+> - Don't copy the page or its data into other tools or sites.
+> - If you enjoy it, visit the site, which is how it keeps going.
+
 These are **scheduled** ports, not live GPS positions. A port day reports the
 weather there; a day at sea says where the ship is headed.
 
