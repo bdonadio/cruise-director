@@ -80,5 +80,30 @@ Developer tools → States (from Alexa Media Player).
 ## Sharing with others
 
 Each household creates its **own** skill in its own developer account (steps
-above). Development skills only work for the account that created them, and
-publishing a skill that controls a private home endpoint isn't practical.
+above). Development skills only work for the account that created them.
+
+### Why isn't there a public skill?
+
+A published skill has **one endpoint** for everyone who enables it. If you
+published yours, your friends' announcements would be sent to *your* Home
+Assistant and play in *your* house.
+
+Making one public skill serve many homes would need:
+
+- **Account linking**, so each person signs in to their own Home Assistant when
+  enabling the skill. Amazon allows only one fixed sign-in URL per skill, so it
+  can't point directly at everyone's different HA addresses.
+- **A cloud relay** (e.g. AWS Lambda) that receives every request and forwards
+  it to the right home, holding everyone's HA credentials.
+- **Amazon certification**: privacy policy, terms, a working reviewer account,
+  and content review.
+- **Someone to run it** indefinitely: uptime, security, costs and Amazon policy
+  changes.
+
+That's essentially what Nabu Casa does for Home Assistant's official Alexa
+support. **Beta testing** doesn't help either: it invites testers by email but
+still uses the one endpoint.
+
+A private skill per household is free, takes about 10 minutes, and keeps each
+home's announcements on its own Echos. Other self-hosted Alexa and Home
+Assistant projects use the same approach.
