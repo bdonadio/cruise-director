@@ -16,6 +16,8 @@ from homeassistant.components.ffmpeg import get_ffmpeg_manager
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CLIP_TTL,
@@ -42,6 +44,16 @@ NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 ALEXA_FMT = ["-ac", "1", "-ar", "24000", "-codec:a", "libmp3lame", "-b:a", "48k"]
 # Drop cover art and tags: Alexa refuses MP3s with an embedded picture.
 STRIP = ["-map_metadata", "-1", "-id3v2_version", "0"]
+
+
+def _describe_error(err: Exception) -> str:
+    """Readable one-liner; HA errors often stringify as a bare translation key."""
+    text = str(err) or type(err).__name__
+    if isinstance(err, HomeAssistantError) and err.translation_key and text == err.translation_key:
+        text = err.translation_key.replace("_", " ")
+        if err.translation_placeholders:
+            text += " (" + ", ".join(f"{k}: {v}" for k, v in err.translation_placeholders.items()) + ")"
+    return text[:300].replace("<", "(").replace(">", ")")
 
 
 def _safe(name: str) -> str:
@@ -317,12 +329,28 @@ class CruiseDirector:
         engine, role_voice, language = role_settings(self.opts, role)
         if not engine:
             return None
+        issue_id = f"voice_failed_{role}"
         try:
             audio = await async_speak(self.hass, message, engine, voice or role_voice, language)
-            return await self.build_clip(audio, chime, MAX_TTS_SECONDS)
         except Exception as err:  # noqa: BLE001 - fall back rather than stay silent
             _LOGGER.warning("Speaking with %s (voice %s) failed, using Alexa's voice: %s",
                             engine, voice or role_voice, err)
+            # Shows under Settings → Repairs until the voice works again.
+            ir.async_create_issue(
+                self.hass, DOMAIN, issue_id, is_fixable=False, is_persistent=False,
+                severity=ir.IssueSeverity.WARNING, translation_key="voice_failed",
+                translation_placeholders={
+                    "role": "Captain" if role == "captain" else "Cruise Director",
+                    "engine": engine, "voice": voice or role_voice or "default",
+                    "error": _describe_error(err),
+                    "time": dt_util.now().strftime("%Y-%m-%d %H:%M"),
+                })
+            return None
+        ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+        try:
+            return await self.build_clip(audio, chime, MAX_TTS_SECONDS)
+        except HomeAssistantError as err:
+            _LOGGER.warning("Could not convert %s audio, using Alexa's voice: %s", engine, err)
             return None
 
     async def async_announce_text(self, message: str, chime: str | None = None,

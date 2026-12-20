@@ -139,5 +139,11 @@
         "director": "Cruise Director"
       }
     }
+  },
+  "issues": {
+    "voice_failed": {
+      "title": "{role} voice failed",
+      "description": "The last {role} announcement ({time}) couldn't be spoken with **{engine}** (voice **{voice}**), so it was read in Alexa's voice instead.\n\nError: {error}\n\nCheck the engine's setup (for example the Amazon Polly key in secrets.yaml) and the voice name under Cruise Director → Configure → Voices. This message clears itself the next time the voice works."
+    }
   }
 }

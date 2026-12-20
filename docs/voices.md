@@ -48,7 +48,9 @@ iPhone recordings.
 - **It starts a second or two later** than Alexa's voice, because the speech
   is generated first.
 - **If the engine fails** (outage, bad key, unknown voice), the announcement
-  is read in Alexa's voice instead and a warning is logged.
+  is read in Alexa's voice instead. A **"Captain voice failed"** or **"Cruise
+  Director voice failed"** issue appears under **Settings → System → Repairs**
+  with the engine's error, and it clears itself the next time that voice works.
 - Alexa's own voice can't be used with a different voice per role. The voice
   tags Alexa supports inside announcements only offer older, more robotic
   voices, so this integration doesn't use them.
@@ -127,9 +129,9 @@ Google Cloud, Piper) show them in the voice list.
 
 ## Troubleshooting
 
-- **Still hearing Alexa's voice:** check the log for `Speaking with … failed,
-  using Alexa's voice`. The message after it is the engine's error, such as an
-  unknown voice, a language mismatch or a bad key.
+- **Still hearing Alexa's voice:** check **Settings → System → Repairs**
+  (or the log, `Speaking with … failed, using Alexa's voice`) for the engine's
+  error, such as an unknown voice, a language mismatch or a bad key.
 - **Polly: "language not supported":** set Language to the voice's language
   (e.g. `en-AU` for Olivia).
 - **The engine isn't in the list:** make sure it loaded (Settings → System →
