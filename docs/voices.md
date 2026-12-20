@@ -15,8 +15,9 @@ iPhone Shortcut recordings always play as recorded.
 
 ## Choosing voices
 
-**Settings → Devices & services → Cruise Director → Configure → Submit →
-Voices** (the second page):
+**Settings → Devices & services → Cruise Director → Configure → Voices**.
+During first setup the same page appears after the main one if Home Assistant
+already has a text-to-speech engine.
 
 | Field | |
 |---|---|
@@ -25,7 +26,7 @@ Voices** (the second page):
 | Language | Optional, e.g. `en-GB`. Usually not needed |
 
 The voice list shows the voices the engine reports. If you change the engine,
-**Submit** once and reopen Configure to get the new engine's list. Typing a
+**Submit** once and reopen Voices to get the new engine's list. Typing a
 name always works, including voices newer than this integration.
 
 To use a different voice for one announcement:

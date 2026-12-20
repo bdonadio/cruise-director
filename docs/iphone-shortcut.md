@@ -5,8 +5,8 @@ then **your actual voice**.
 
 ## You'll need
 
-From **Settings → Devices & services → Cruise Director → Configure** (shown at
-the top):
+From **Settings → Devices & services → Cruise Director → Configure → iPhone
+Shortcut & Alexa skill info**:
 
 - the Shortcut URL: your **local URL** + `/api/cruise_director/announce`, e.g.
   `http://192.168.1.10:8123/api/cruise_director/announce`

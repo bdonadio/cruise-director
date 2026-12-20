@@ -34,9 +34,21 @@ Copy `custom_components/cruise_director/` from this repo into
 | **Default chime** | Pick from your chimes. Until you upload one, only `default` (a generated three-note chime) is listed; come back here after [adding sounds](sounds.md). |
 | **Alexa skill ID** | Optional. Fill in later if you set up the [Alexa skill](alexa-skill.md). |
 
+If Home Assistant already has a text-to-speech engine (Piper, Amazon Polly,
+ElevenLabs...), a second, optional **Voices** page follows; leave it on
+**Alexa's own voice** to keep the default. See [Voices](voices.md).
+
 After setup, a notification shows the **token** for the iPhone Shortcut. You can
-always see it again under **Configure**, along with the Shortcut URL and skill
-endpoint.
+always see it again under **Configure → iPhone Shortcut & Alexa skill info**,
+along with the Shortcut URL and skill endpoint.
+
+**Configure** opens a menu:
+
+| Menu item | What's there |
+|---|---|
+| **Speakers & connection** | Everything in the table above |
+| **Voices** | Captain and Cruise Director voices |
+| **iPhone Shortcut & Alexa skill info** | Shortcut URL, token and skill endpoint (read-only) |
 
 The integration creates **Media → My media → cruise_director** (with `chimes`
 and `horns` folders) on first start; that's where you [upload sounds](sounds.md).

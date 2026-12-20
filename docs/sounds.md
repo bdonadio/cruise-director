@@ -14,7 +14,7 @@
 2. Open **chimes** (or **horns**) → **Upload** (top right) → choose your files.
    Works from a phone or a computer.
 3. For a new chime, go to **Settings → Devices & services → Cruise Director →
-   Configure** and pick it in **Default chime**.
+   Configure → Speakers & connection** and pick it in **Default chime**.
 
 New horns are picked up immediately; no restart or reload needed.
 

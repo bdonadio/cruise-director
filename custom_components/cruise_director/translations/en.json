@@ -5,12 +5,13 @@
     },
     "error": {
       "bad_url": "Enter just the base URL (scheme and host, no /api/... path).",
-      "public_https": "Amazon only fetches audio over HTTPS with a trusted certificate."
+      "public_https": "Amazon only fetches audio over HTTPS with a trusted certificate.",
+      "unknown_engine": "Home Assistant has no text-to-speech engine with this ID."
     },
     "step": {
       "user": {
         "title": "Cruise Director",
-        "description": "Ship-style announcements: chime + message on your Echos and local speakers.\n\nAmazon must reach `{public_path}` on the **public URL** over HTTPS (Nabu Casa, Tailscale Funnel, Cloudflare...). Only that path needs to be public. The Alexa skill endpoint will be your public URL + `{alexa_path}`.",
+        "description": "Ship-style announcements: chime + message on your Echos and local speakers.\n\nAmazon must reach `{public_path}` on the **public URL** over HTTPS (Nabu Casa, Tailscale Funnel, Cloudflare...). Only that path needs to be public. The Alexa skill endpoint will be your public URL + `{alexa_path}`.\n\nVoices for the Captain and Cruise Director can be changed any time later under **Configure → Voices**, for example after you set up a text-to-speech engine such as Amazon Polly.",
         "data": {
           "echo_targets": "Echo devices",
           "local_targets": "Local speakers (Sonos, Cast...)",
@@ -29,6 +30,26 @@
           "default_chime": "Chimes you uploaded to Media › cruise_director › chimes, or put in config/cruise_director/chimes. 'default' is generated automatically.",
           "skill_id": "amzn1.ask.skill.… from the Alexa developer console. Leave empty if you don't use the skill."
         }
+      },
+      "voices": {
+        "title": "Voices",
+        "description": "Optional: who reads text announcements. Leave both on **Alexa's own voice** and click **Submit** to keep the default; you can change this any time under **Configure → Voices**.\n\nThe **Captain** voice is used when an announcement asks for it (the noon update does); everything else, including the Alexa skill, uses the **Cruise Director** voice. With a text-to-speech engine, the speech is generated first and played like a recording; if the engine fails, Alexa's voice is used instead.",
+        "data": {
+          "captain_engine": "Captain: engine",
+          "captain_voice": "Captain: voice",
+          "captain_language": "Captain: language",
+          "director_engine": "Cruise Director: engine",
+          "director_voice": "Cruise Director: voice",
+          "director_language": "Cruise Director: language"
+        },
+        "data_description": {
+          "captain_engine": "Alexa's own voice, or a text-to-speech engine.",
+          "captain_voice": "Voice name or ID for the engine, e.g. Brian for Amazon Polly. Empty uses the engine's default.",
+          "captain_language": "Optional, e.g. en-GB. Not needed for Amazon Polly: the voice's own language is used.",
+          "director_engine": "Alexa's own voice, or a text-to-speech engine.",
+          "director_voice": "Voice name or ID for the engine, e.g. Ruth for Amazon Polly. Empty uses the engine's default.",
+          "director_language": "Optional, e.g. en-US. Not needed for Amazon Polly."
+        }
       }
     }
   },
@@ -41,7 +62,15 @@
     "step": {
       "init": {
         "title": "Cruise Director",
-        "description": "**iPhone Shortcut**\n- URL: your local URL + `{announce_path}`\n- Header `Authorization`: `Bearer {token}`\n\n**Alexa skill endpoint:** your public URL + `{alexa_path}`\n\n**Voices** for the Captain and Cruise Director are on the next page: click **Submit**.",
+        "description": "What would you like to change?",
+        "menu_options": {
+          "settings": "Speakers & connection",
+          "voices": "Voices (Captain and Cruise Director)",
+          "info": "iPhone Shortcut & Alexa skill info"
+        }
+      },
+      "settings": {
+        "title": "Speakers & connection",
         "data": {
           "echo_targets": "Echo devices",
           "local_targets": "Local speakers (Sonos, Cast...)",
@@ -74,12 +103,16 @@
         },
         "data_description": {
           "captain_engine": "Alexa's own voice, or a text-to-speech engine.",
-          "captain_voice": "Voice name or ID for the engine, e.g. Brian for Amazon Polly. Empty uses the engine's default. Save once after changing the engine to get its voice list here.",
+          "captain_voice": "Voice name or ID for the engine, e.g. Brian for Amazon Polly. Empty uses the engine's default. Save once after changing the engine, then reopen Voices to get its voice list here.",
           "captain_language": "Optional, e.g. en-GB. Not needed for Amazon Polly: the voice's own language is used.",
           "director_engine": "Alexa's own voice, or a text-to-speech engine.",
           "director_voice": "Voice name or ID for the engine, e.g. Ruth for Amazon Polly. Empty uses the engine's default.",
           "director_language": "Optional, e.g. en-US. Not needed for Amazon Polly."
         }
+      },
+      "info": {
+        "title": "iPhone Shortcut & Alexa skill",
+        "description": "**iPhone Shortcut**\n- URL: your local URL + `{announce_path}`\n- Header `Authorization`: `Bearer {token}`\n\n**Alexa skill endpoint:** your public URL + `{alexa_path}`\n\nKeep the token private: anyone with it can make announcements. Click **Submit** to close."
       }
     }
   },
