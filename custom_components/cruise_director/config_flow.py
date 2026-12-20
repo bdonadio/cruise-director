@@ -7,6 +7,7 @@ from typing import Any
 
 import voluptuous as vol
 
+from homeassistant.components import tts
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import selector
@@ -25,8 +26,10 @@ from .const import (
     DEFAULT_CHIME,
     DOMAIN,
     PUBLIC_PATH,
+    ROLES,
 )
 from .director import list_sounds, sound_roots
+from .voices import ALEXA, list_engines, list_voices
 
 URL = selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.URL))
 
@@ -87,22 +90,50 @@ def _placeholders(token: str = "(created when you finish)") -> dict[str, str]:
 class CruiseDirectorConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
+    def __init__(self) -> None:
+        self._options: dict[str, Any] = {}
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
+        # Voices page only when there's an engine to pick; otherwise it would
+        # just offer Alexa's own voice.
+        has_engines = bool(list_engines(self.hass))
         if user_input is not None:
             errors = _validate(user_input)
             if not errors:
-                return self.async_create_entry(
-                    title="Cruise Director",
-                    data={CONF_TOKEN: secrets.token_urlsafe(24)},
-                    options=user_input,
-                )
+                self._options = user_input
+                if has_engines:
+                    return await self.async_step_voices()
+                return self._create()
         suggested = user_input or _guess_urls(self.hass)
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(_schema(await _chimes(self.hass)), suggested),
             errors=errors,
             description_placeholders=_placeholders(),
+            last_step=not has_engines,
+        )
+
+    async def async_step_voices(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Optional second page: voices, defaulting to Alexa's own."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = _validate_voices(self.hass, user_input)
+            if not errors:
+                self._options = {**self._options, **user_input}
+                return self._create()
+        return self.async_show_form(
+            step_id="voices",
+            data_schema=self.add_suggested_values_to_schema(
+                _voices_schema(self.hass, user_input or {}), user_input or {}),
+            errors=errors,
+        )
+
+    def _create(self) -> ConfigFlowResult:
+        return self.async_create_entry(
+            title="Cruise Director",
+            data={CONF_TOKEN: secrets.token_urlsafe(24)},
+            options=self._options,
         )
 
     @staticmethod
@@ -111,18 +142,77 @@ class CruiseDirectorConfigFlow(ConfigFlow, domain=DOMAIN):
         return CruiseDirectorOptionsFlow()
 
 
+def _voices_schema(hass: HomeAssistant, opts: dict[str, Any]) -> vol.Schema:
+    engines = [selector.SelectOptionDict(value=ALEXA, label="Alexa's own voice")] + [
+        selector.SelectOptionDict(value=e, label=label) for e, label in list_engines(hass)]
+    fields: dict[Any, Any] = {}
+    for role in ROLES:
+        voices = list_voices(hass, opts.get(f"{role}_engine"), opts.get(f"{role}_language"))
+        fields[vol.Required(f"{role}_engine", default=ALEXA)] = selector.SelectSelector(
+            selector.SelectSelectorConfig(options=engines, custom_value=True,
+                                          mode=selector.SelectSelectorMode.DROPDOWN))
+        fields[vol.Optional(f"{role}_voice")] = selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=[selector.SelectOptionDict(value=v, label=label) for v, label in voices],
+                custom_value=True, mode=selector.SelectSelectorMode.DROPDOWN))
+        fields[vol.Optional(f"{role}_language")] = str
+    return vol.Schema(fields)
+
+
+def _validate_voices(hass: HomeAssistant, user_input: dict[str, Any]) -> dict[str, str]:
+    errors = {}
+    for role in ROLES:
+        engine = (user_input.get(f"{role}_engine") or ALEXA).strip()
+        user_input[f"{role}_engine"] = engine
+        for key in (f"{role}_voice", f"{role}_language"):
+            user_input[key] = (user_input.get(key) or "").strip()
+        if engine != ALEXA and tts.async_resolve_engine(hass, engine) is None:
+            errors[f"{role}_engine"] = "unknown_engine"
+    return errors
+
+
 class CruiseDirectorOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="init", menu_options=["settings", "voices", "info"])
+
+    async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Speakers, URLs, chime and skill ID."""
         errors: dict[str, str] = {}
+        current = dict(self.config_entry.options)
         if user_input is not None:
             errors = _validate(user_input)
             if not errors:
-                return self.async_create_entry(data=user_input)
+                return self.async_create_entry(data={**current, **user_input})
         return self.async_show_form(
-            step_id="init",
+            step_id="settings",
             data_schema=self.add_suggested_values_to_schema(
-                _schema(await _chimes(self.hass, self.config_entry.options.get(CONF_DEFAULT_CHIME))),
-                user_input or dict(self.config_entry.options)),
+                _schema(await _chimes(self.hass, current.get(CONF_DEFAULT_CHIME))),
+                user_input or current),
             errors=errors,
+        )
+
+    async def async_step_voices(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Which voice the Captain and the Cruise Director use."""
+        errors: dict[str, str] = {}
+        current = dict(self.config_entry.options)
+        if user_input is not None:
+            errors = _validate_voices(self.hass, user_input)
+            if not errors:
+                return self.async_create_entry(data={**current, **user_input})
+        return self.async_show_form(
+            step_id="voices",
+            data_schema=self.add_suggested_values_to_schema(
+                _voices_schema(self.hass, current), user_input or current),
+            errors=errors,
+        )
+
+    async def async_step_info(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Read-only: Shortcut URL and token, Alexa skill endpoint."""
+        if user_input is not None:
+            # Unchanged options: Home Assistant doesn't reload the entry.
+            return self.async_create_entry(data=dict(self.config_entry.options))
+        return self.async_show_form(
+            step_id="info",
+            data_schema=vol.Schema({}),
             description_placeholders=_placeholders(self.config_entry.data[CONF_TOKEN]),
         )

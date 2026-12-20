@@ -11,9 +11,13 @@ cruise.
 - **🗣️ From any Echo:** "Alexa, open Cruise Director" → *"What's the
   announcement?"* → chime + Alexa reads it on every Echo.
 - **🕛 The noon Captain's update:** every day at noon, a Captain's update with
-  your live weather, then a random ship's-horn tune.
+  your live weather, then a random ship's-horn tune. Optionally, a
+  [fleet report](docs/fleet-report.md) on where a real Disney ship is today.
 - **🤖 From automations:** one action, `cruise_director.announce`, with an
   optional random "outro" sound afterward.
+- **🎙️ Voices:** Alexa's own voice, or any Home Assistant text-to-speech engine
+  (Amazon Polly, ElevenLabs, Piper…), with separate Captain and Cruise Director
+  [voices](docs/voices.md).
 
 > Not affiliated with or endorsed by Disney or Amazon. **No audio is
 > included.** You supply your own chime and horn files.
@@ -71,6 +75,8 @@ More detail: [How it works](docs/how-it-works.md).
 | 6. iPhone Shortcut | [iPhone Shortcut](docs/iphone-shortcut.md) | 5 min |
 | 7. Alexa skill | [Alexa skill](docs/alexa-skill.md) | 10 min |
 | 8. Noon Captain's update | [Noon announcement](docs/noon-announcement.md) | 2 min |
+| 9. Optional: fleet report | [Fleet report](docs/fleet-report.md) | 1 min |
+| 10. Optional: Captain and Cruise Director voices | [Voices](docs/voices.md) | 5–15 min |
 
 [Actions & HTTP API](docs/api.md) · [Troubleshooting](docs/troubleshooting.md) ·
 [Standalone container (advanced)](container/README.md)

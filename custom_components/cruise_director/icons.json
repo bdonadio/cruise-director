@@ -1,5 +1,17 @@
 {
+  "entity": {
+    "switch": {
+      "fleet_report": {
+        "default": "mdi:ferry"
+      }
+    }
+  },
   "services": {
-    "announce": {"service": "mdi:bullhorn"}
+    "announce": {
+      "service": "mdi:bullhorn"
+    },
+    "fleet_report": {
+      "service": "mdi:ferry"
+    }
   }
 }

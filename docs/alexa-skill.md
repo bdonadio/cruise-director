@@ -38,7 +38,7 @@ For your own voice, use the [iPhone Shortcut](iphone-shortcut.md).
    - **Save**
 5. **Skill ID.** Copy the **Your Skill ID** value (`amzn1.ask.skill.…`) from the
    Endpoint page, then paste it into **Home Assistant → Cruise Director →
-   Configure → Alexa skill ID**. Requests for any other skill ID are rejected.
+   Configure → Speakers & connection → Alexa skill ID**. Requests for any other skill ID are rejected.
 6. **Enable testing.** **Test** tab (top) → *Skill testing is enabled in*:
    **Development**.
 

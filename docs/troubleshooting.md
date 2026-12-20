@@ -23,7 +23,7 @@ Work through these in order:
    `https://<public url>/api/cruise_director/public/sounds/nope.mp3`. You should
    get a plain **404** from Home Assistant. Timeouts or tunnel error pages mean
    Amazon can't reach it. See [Public access](public-access.md).
-3. **Is the Public URL in Configure correct?** It must be the base URL only
+3. **Is the Public URL in Configure → Speakers & connection correct?** It must be the base URL only
    (`https://host`), HTTPS, and the same host that works in step 2.
 4. **Speaker groups?** Use individual Echos in **Echo devices**.
 
@@ -43,7 +43,7 @@ so this almost always means a public-access problem (see above).
 
 ## Local speakers silent
 
-- Check the **Local URL** in Configure: the speakers must be able to reach it.
+- Check the **Local URL** in Configure → Speakers & connection: the speakers must be able to reach it.
   Use HA's IP address, not `homeassistant.local`, if a speaker can't resolve
   mDNS names.
 - Check that the speaker supports `announce: true` (Sonos and Cast do).

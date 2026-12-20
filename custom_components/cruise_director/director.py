@@ -16,6 +16,8 @@ from homeassistant.components.ffmpeg import get_ffmpeg_manager
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CLIP_TTL,
@@ -27,10 +29,14 @@ from .const import (
     CONF_TTS_ENTITY,
     DEFAULT_CHIME,
     DOMAIN,
+    DEFAULT_ROLE,
     MAX_SECONDS,
     MAX_TEXT,
+    MAX_TTS_SECONDS,
     PUBLIC_PATH,
 )
+from .fleet import FleetReporter
+from .voices import async_speak, role_settings
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,6 +44,16 @@ NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 ALEXA_FMT = ["-ac", "1", "-ar", "24000", "-codec:a", "libmp3lame", "-b:a", "48k"]
 # Drop cover art and tags: Alexa refuses MP3s with an embedded picture.
 STRIP = ["-map_metadata", "-1", "-id3v2_version", "0"]
+
+
+def _describe_error(err: Exception) -> str:
+    """Readable one-liner; HA errors often stringify as a bare translation key."""
+    text = str(err) or type(err).__name__
+    if isinstance(err, HomeAssistantError) and err.translation_key and text == err.translation_key:
+        text = err.translation_key.replace("_", " ")
+        if err.translation_placeholders:
+            text += " (" + ", ".join(f"{k}: {v}" for k, v in err.translation_placeholders.items()) + ")"
+    return text[:300].replace("<", "(").replace(">", ")")
 
 
 def _safe(name: str) -> str:
@@ -83,6 +99,7 @@ class CruiseDirector:
         self.ffmpeg = ffmpeg
         self.ffprobe = str(Path(ffmpeg).with_name("ffprobe"))
         self._lock = asyncio.Lock()
+        self.fleet = FleetReporter(hass)
 
     # ---- options -------------------------------------------------------
 
@@ -192,7 +209,8 @@ class CruiseDirector:
                             "-map", "0:a:0", "-vn", *STRIP, *ALEXA_FMT, str(out))
         return out.name, await self._duration(out)
 
-    async def build_clip(self, recording: bytes, chime_name: str | None) -> str:
+    async def build_clip(self, recording: bytes, chime_name: str | None,
+                         max_seconds: int = MAX_SECONDS) -> str:
         """chime + 0.3s gap + trimmed/normalized recording -> Alexa-spec clip. Returns clip id."""
         chime = await self.hass.async_add_executor_job(self.resolve_chime, chime_name)
         clip_id = secrets.token_urlsafe(24)
@@ -203,7 +221,7 @@ class CruiseDirector:
             f"[0:a]{fmt}[c];"
             f"anullsrc=r=24000:cl=mono,atrim=duration=0.3[g];"
             f"[1:a]{fmt},highpass=f=80,{trim},areverse,{trim},areverse,"
-            f"atrim=duration={MAX_SECONDS},loudnorm=I=-16:TP=-1.5[v];"
+            f"atrim=duration={max_seconds},loudnorm=I=-16:TP=-1.5[v];"
             f"[c][g][v]concat=n=3:v=0:a=1,alimiter=limit=0.95[out]"
         )
 
@@ -272,6 +290,29 @@ class CruiseDirector:
         except Exception:  # noqa: BLE001
             _LOGGER.exception("Local TTS failed")
 
+    async def _play_spoken(self, clip_id: str, echos: list[str], local: list[str],
+                           outro: str | None) -> None:
+        """A chime+speech clip, then the optional outro."""
+        name = f"{clip_id}.mp3"
+        outro_file = None
+        if outro and (src := await self.hass.async_add_executor_job(self._pick, outro)):
+            outro_file, _ = await self.alexa_copy(src, outro)
+        ssml = f"<audio src='{self._url(CONF_PUBLIC_URL, 'clips', name)}'/>"
+        if outro_file:
+            ssml += f" <audio src='{self._url(CONF_PUBLIC_URL, 'sounds', outro_file)}'/>"
+
+        async def local_sequence() -> None:
+            await self._local_play(local, self._url(CONF_LOCAL_URL, "clips", name))
+            if outro_file:
+                await asyncio.sleep(await self._duration(self.clips / name) + 0.5)
+                await self._local_play(local, self._url(CONF_LOCAL_URL, "sounds", outro_file))
+
+        async with self._lock:
+            await asyncio.gather(
+                self._echo_say(echos, ssml),
+                local_sequence() if local else asyncio.sleep(0),
+            )
+
     async def async_play_clip(self, clip_id: str, targets: str = "all") -> None:
         echos, local = self._targets(targets)
         name = f"{clip_id}.mp3"
@@ -282,12 +323,48 @@ class CruiseDirector:
             )
         _LOGGER.info("Played clip %s (targets=%s)", clip_id, targets)
 
+    async def _spoken_clip(self, message: str, chime: str | None, role: str,
+                           voice: str | None) -> str | None:
+        """Chime + TTS speech as one clip, if the role uses a TTS engine. None = use Alexa's voice."""
+        engine, role_voice, language = role_settings(self.opts, role)
+        if not engine:
+            return None
+        issue_id = f"voice_failed_{role}"
+        try:
+            audio = await async_speak(self.hass, message, engine, voice or role_voice, language)
+        except Exception as err:  # noqa: BLE001 - fall back rather than stay silent
+            _LOGGER.warning("Speaking with %s (voice %s) failed, using Alexa's voice: %s",
+                            engine, voice or role_voice, err)
+            # Shows under Settings → Repairs until the voice works again.
+            ir.async_create_issue(
+                self.hass, DOMAIN, issue_id, is_fixable=False, is_persistent=False,
+                severity=ir.IssueSeverity.WARNING, translation_key="voice_failed",
+                translation_placeholders={
+                    "role": "Captain" if role == "captain" else "Cruise Director",
+                    "engine": engine, "voice": voice or role_voice or "default",
+                    "error": _describe_error(err),
+                    "time": dt_util.now().strftime("%Y-%m-%d %H:%M"),
+                })
+            return None
+        ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+        try:
+            return await self.build_clip(audio, chime, MAX_TTS_SECONDS)
+        except HomeAssistantError as err:
+            _LOGGER.warning("Could not convert %s audio, using Alexa's voice: %s", engine, err)
+            return None
+
     async def async_announce_text(self, message: str, chime: str | None = None,
-                                  targets: str = "all", outro: str | None = None) -> None:
+                                  targets: str = "all", outro: str | None = None,
+                                  role: str = DEFAULT_ROLE, voice: str | None = None) -> None:
         message = " ".join(message.split())[:MAX_TEXT]
         if not message:
             raise HomeAssistantError("Empty announcement")
         echos, local = self._targets(targets)
+        if clip_id := await self._spoken_clip(message, chime, role, voice):
+            await self._play_spoken(clip_id, echos, local, outro)
+            _LOGGER.info("Announced as %s (clip %s, outro=%s, targets=%s): %s",
+                         role, clip_id, outro, targets, message)
+            return
         chime_path = await self.hass.async_add_executor_job(self.resolve_chime, chime)
         chime_file, chime_secs = await self.alexa_copy(chime_path, "chime")
         outro_file = None
