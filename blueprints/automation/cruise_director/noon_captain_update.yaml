@@ -4,7 +4,8 @@ blueprint:
     A Disney-cruise-style Captain's noon update with the current weather,
     followed by a random ship horn (or any sound folder). Starts slightly
     before noon so the horn lands near 12:00. Turn on the Cruise Director
-    "Fleet report" switch to add where a random Disney ship is today.
+    "Fleet report" switch to add where a random Disney ship is today. Read in
+    the Captain's voice (Cruise Director → Configure → Voices).
   domain: automation
   source_url: https://github.com/bdonadio/cruise-director/blob/main/blueprints/automation/cruise_director/noon_captain_update.yaml
   input:
@@ -71,6 +72,7 @@ actions:
            | max | round(0) | int }}
   - action: cruise_director.announce
     data:
+      role: captain
       outro: !input outro
       targets: !input targets
       message: >-

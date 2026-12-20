@@ -22,6 +22,18 @@ announce:
             - all
             - echos
             - local
+    role:
+      default: director
+      selector:
+        select:
+          translation_key: role
+          options:
+            - captain
+            - director
+    voice:
+      example: Brian
+      selector:
+        text:
 fleet_report:
   fields:
     ship:

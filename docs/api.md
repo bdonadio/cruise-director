@@ -12,6 +12,8 @@ back-to-back calls don't overlap.
 | `chime` | no | Chime name (filename without extension in the `chimes` folder). Defaults to the configured chime |
 | `outro` | no | Sound folder (e.g. `horns`) to pick a random sound from, played after the message |
 | `targets` | no | `all` (default), `echos` or `local` |
+| `role` | no | `director` (default) or `captain`: which [voice](voices.md) reads it |
+| `voice` | no | Override the role's voice for this call, e.g. `Brian`. Only when the role uses a text-to-speech engine |
 
 ```yaml
 action: cruise_director.announce

@@ -35,7 +35,8 @@
   "options": {
     "error": {
       "bad_url": "Enter just the base URL (scheme and host, no /api/... path).",
-      "public_https": "Amazon only fetches audio over HTTPS with a trusted certificate."
+      "public_https": "Amazon only fetches audio over HTTPS with a trusted certificate.",
+      "unknown_engine": "Home Assistant has no text-to-speech engine with this ID."
     },
     "step": {
       "init": {
@@ -58,6 +59,26 @@
           "local_url": "Base URL your local speakers use to reach Home Assistant",
           "default_chime": "Chimes you uploaded to Media › cruise_director › chimes, or put in config/cruise_director/chimes. 'default' is generated automatically.",
           "skill_id": "amzn1.ask.skill.… from the Alexa developer console"
+        }
+      },
+      "voices": {
+        "title": "Voices",
+        "description": "Which voice reads text announcements on the Echos and local speakers. The **Captain** voice is used when an announcement asks for it (the noon update does); everything else, including the Alexa skill, uses the **Cruise Director** voice.\n\nPick **Alexa's own voice**, or any text-to-speech engine set up in Home Assistant (Amazon Polly, ElevenLabs, Piper...). With an engine, the speech is generated first and played like a recording; if the engine fails, Alexa's voice is used instead. Your iPhone recordings always play as recorded.",
+        "data": {
+          "captain_engine": "Captain: engine",
+          "captain_voice": "Captain: voice",
+          "captain_language": "Captain: language",
+          "director_engine": "Cruise Director: engine",
+          "director_voice": "Cruise Director: voice",
+          "director_language": "Cruise Director: language"
+        },
+        "data_description": {
+          "captain_engine": "Alexa's own voice, or a text-to-speech engine.",
+          "captain_voice": "Voice name or ID for the engine, e.g. Brian for Amazon Polly. Empty uses the engine's default. Save once after changing the engine to get its voice list here.",
+          "captain_language": "Optional, e.g. en-GB. Usually not needed: Amazon Polly's language is filled in from the voice.",
+          "director_engine": "Alexa's own voice, or a text-to-speech engine.",
+          "director_voice": "Voice name or ID for the engine, e.g. Ruth for Amazon Polly. Empty uses the engine's default.",
+          "director_language": "Optional, e.g. en-US."
         }
       }
     }
@@ -82,6 +103,14 @@
         "targets": {
           "name": "Targets",
           "description": "Which speakers to use."
+        },
+        "role": {
+          "name": "Voice role",
+          "description": "Read as the Captain or the Cruise Director, using that role's voice from Configure."
+        },
+        "voice": {
+          "name": "Voice",
+          "description": "Override the role's voice for this announcement, e.g. Matthew. Ignored when the role uses Alexa's own voice."
         }
       }
     },
@@ -100,6 +129,14 @@
     "switch": {
       "fleet_report": {
         "name": "Fleet report"
+      }
+    }
+  },
+  "selector": {
+    "role": {
+      "options": {
+        "captain": "Captain",
+        "director": "Cruise Director"
       }
     }
   }

@@ -20,9 +20,15 @@ PUBLIC_PATH = f"{API_PATH}/public"
 
 TARGETS = ("all", "echos", "local")
 
+# Voice roles: each can use a TTS engine + voice (options "<role>_engine",
+# "<role>_voice", "<role>_language"); unset means Alexa's own voice.
+ROLES = ("captain", "director")
+DEFAULT_ROLE = "director"
+
 CLIP_TTL = 900  # seconds
 MAX_SECONDS = 60  # recording cap; Alexa's hard limit is 240s total
 MAX_TEXT = 1000
+MAX_TTS_SECONDS = 180  # spoken text; leaves room for chime + outro in Alexa's 240s
 
 # Fleet report: today's Disney Cruise Line ports, fetched at most once a day.
 FLEET_SOURCE_URL = "https://disneycruiselineblog.com/current-ship-locations/"

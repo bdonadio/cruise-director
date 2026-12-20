@@ -27,11 +27,14 @@ from .const import (
     CONF_TTS_ENTITY,
     DEFAULT_CHIME,
     DOMAIN,
+    DEFAULT_ROLE,
     MAX_SECONDS,
     MAX_TEXT,
+    MAX_TTS_SECONDS,
     PUBLIC_PATH,
 )
 from .fleet import FleetReporter
+from .voices import async_speak, role_settings
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -194,7 +197,8 @@ class CruiseDirector:
                             "-map", "0:a:0", "-vn", *STRIP, *ALEXA_FMT, str(out))
         return out.name, await self._duration(out)
 
-    async def build_clip(self, recording: bytes, chime_name: str | None) -> str:
+    async def build_clip(self, recording: bytes, chime_name: str | None,
+                         max_seconds: int = MAX_SECONDS) -> str:
         """chime + 0.3s gap + trimmed/normalized recording -> Alexa-spec clip. Returns clip id."""
         chime = await self.hass.async_add_executor_job(self.resolve_chime, chime_name)
         clip_id = secrets.token_urlsafe(24)
@@ -205,7 +209,7 @@ class CruiseDirector:
             f"[0:a]{fmt}[c];"
             f"anullsrc=r=24000:cl=mono,atrim=duration=0.3[g];"
             f"[1:a]{fmt},highpass=f=80,{trim},areverse,{trim},areverse,"
-            f"atrim=duration={MAX_SECONDS},loudnorm=I=-16:TP=-1.5[v];"
+            f"atrim=duration={max_seconds},loudnorm=I=-16:TP=-1.5[v];"
             f"[c][g][v]concat=n=3:v=0:a=1,alimiter=limit=0.95[out]"
         )
 
@@ -274,6 +278,29 @@ class CruiseDirector:
         except Exception:  # noqa: BLE001
             _LOGGER.exception("Local TTS failed")
 
+    async def _play_spoken(self, clip_id: str, echos: list[str], local: list[str],
+                           outro: str | None) -> None:
+        """A chime+speech clip, then the optional outro."""
+        name = f"{clip_id}.mp3"
+        outro_file = None
+        if outro and (src := await self.hass.async_add_executor_job(self._pick, outro)):
+            outro_file, _ = await self.alexa_copy(src, outro)
+        ssml = f"<audio src='{self._url(CONF_PUBLIC_URL, 'clips', name)}'/>"
+        if outro_file:
+            ssml += f" <audio src='{self._url(CONF_PUBLIC_URL, 'sounds', outro_file)}'/>"
+
+        async def local_sequence() -> None:
+            await self._local_play(local, self._url(CONF_LOCAL_URL, "clips", name))
+            if outro_file:
+                await asyncio.sleep(await self._duration(self.clips / name) + 0.5)
+                await self._local_play(local, self._url(CONF_LOCAL_URL, "sounds", outro_file))
+
+        async with self._lock:
+            await asyncio.gather(
+                self._echo_say(echos, ssml),
+                local_sequence() if local else asyncio.sleep(0),
+            )
+
     async def async_play_clip(self, clip_id: str, targets: str = "all") -> None:
         echos, local = self._targets(targets)
         name = f"{clip_id}.mp3"
@@ -284,12 +311,32 @@ class CruiseDirector:
             )
         _LOGGER.info("Played clip %s (targets=%s)", clip_id, targets)
 
+    async def _spoken_clip(self, message: str, chime: str | None, role: str,
+                           voice: str | None) -> str | None:
+        """Chime + TTS speech as one clip, if the role uses a TTS engine. None = use Alexa's voice."""
+        engine, role_voice, language = role_settings(self.opts, role)
+        if not engine:
+            return None
+        try:
+            audio = await async_speak(self.hass, message, engine, voice or role_voice, language)
+            return await self.build_clip(audio, chime, MAX_TTS_SECONDS)
+        except Exception as err:  # noqa: BLE001 - fall back rather than stay silent
+            _LOGGER.warning("Speaking with %s (voice %s) failed, using Alexa's voice: %s",
+                            engine, voice or role_voice, err)
+            return None
+
     async def async_announce_text(self, message: str, chime: str | None = None,
-                                  targets: str = "all", outro: str | None = None) -> None:
+                                  targets: str = "all", outro: str | None = None,
+                                  role: str = DEFAULT_ROLE, voice: str | None = None) -> None:
         message = " ".join(message.split())[:MAX_TEXT]
         if not message:
             raise HomeAssistantError("Empty announcement")
         echos, local = self._targets(targets)
+        if clip_id := await self._spoken_clip(message, chime, role, voice):
+            await self._play_spoken(clip_id, echos, local, outro)
+            _LOGGER.info("Announced as %s (clip %s, outro=%s, targets=%s): %s",
+                         role, clip_id, outro, targets, message)
+            return
         chime_path = await self.hass.async_add_executor_job(self.resolve_chime, chime)
         chime_file, chime_secs = await self.alexa_copy(chime_path, "chime")
         outro_file = None

@@ -15,7 +15,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
 
-from .const import API_PATH, CONF_TOKEN, DOMAIN, PUBLIC_PATH, TARGETS
+from .const import API_PATH, CONF_TOKEN, DEFAULT_ROLE, DOMAIN, PUBLIC_PATH, ROLES, TARGETS
 from .director import CruiseDirector
 from .views import AlexaSkillView, AnnounceClipView, AnnounceTextView, PublicAudioView
 
@@ -27,6 +27,8 @@ ANNOUNCE_SCHEMA = vol.Schema({
     vol.Optional("chime"): cv.string,
     vol.Optional("outro"): cv.string,
     vol.Optional("targets", default="all"): vol.In(TARGETS),
+    vol.Optional("role", default=DEFAULT_ROLE): vol.In(ROLES),
+    vol.Optional("voice"): cv.string,
 })
 FLEET_SCHEMA = vol.Schema({vol.Optional("ship"): cv.string})
 
@@ -46,7 +48,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         director.entry.async_create_background_task(
             hass,
             director.async_announce_text(call.data["message"], call.data.get("chime"),
-                                         call.data["targets"], call.data.get("outro")),
+                                         call.data["targets"], call.data.get("outro"),
+                                         call.data["role"], call.data.get("voice")),
             "cruise_director_announce")
 
     hass.services.async_register(DOMAIN, "announce", announce, schema=ANNOUNCE_SCHEMA)

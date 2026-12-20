@@ -41,6 +41,9 @@ Optionally, the Captain also reports on a real Disney ship. See
 - **Wording:** take control of the automation (⋮ → *Take control*) to edit the
   message, or copy the `cruise_director.announce` action into your own
   automation.
+- **Captain's voice:** the update is read with `role: captain`. Pick that
+  voice in Configure → Voices, e.g. Amazon Polly's British Brian
+  ([Voices](voices.md)).
 - **Fleet report:** turn on the Cruise Director **Fleet report** switch to add
   where a random Disney ship is today ([details](fleet-report.md)).
 - **Test it now:** open the automation → ⋮ → **Run actions**.
