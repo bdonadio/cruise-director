@@ -51,11 +51,15 @@ def list_engines(hass: HomeAssistant) -> list[tuple[str, str]]:
 
 
 def _language(hass: HomeAssistant, engine: str, voice: str | None, language: str | None) -> str | None:
-    if language:
-        return language
+    # Polly rejects any language but the voice's own, so for voices we know,
+    # theirs wins over the setting (e.g. Ruth with en-GB would always fail).
     if engine == POLLY_ENGINE and voice:
-        return POLLY_LANGUAGES.get(voice, "en-US")
-    return None  # the engine's default
+        if voice in POLLY_LANGUAGES:
+            return POLLY_LANGUAGES[voice]
+        if voice in POLLY_GENERATIVE_EN:
+            return "en-US"
+        return language or "en-US"
+    return language or None  # None = the engine's default
 
 
 def list_voices(hass: HomeAssistant, engine: str | None, language: str | None) -> list[tuple[str, str]]:

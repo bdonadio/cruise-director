@@ -23,7 +23,7 @@
         "data_description": {
           "echo_targets": "Alexa Media Player devices. Pick individual Echos; speaker groups don't play custom audio.",
           "local_targets": "Speakers that support announcements. Leave empty if you only have Echos.",
-          "tts_entity": "Used to speak text announcements on local speakers. Echos use Alexa's own voice.",
+          "tts_entity": "Speaks text on local speakers when the Cruise Director and Captain use Alexa's voice. With a text-to-speech voice set on the Voices page, local speakers get that voice instead.",
           "public_url": "HTTPS base URL that Amazon can reach, such as your Nabu Casa or Tailscale Funnel address",
           "local_url": "Base URL your local speakers use to reach Home Assistant, using its IP address and port",
           "default_chime": "Chimes you uploaded to Media › cruise_director › chimes, or put in config/cruise_director/chimes. 'default' is generated automatically.",
@@ -41,7 +41,7 @@
     "step": {
       "init": {
         "title": "Cruise Director",
-        "description": "**iPhone Shortcut**\n- URL: your local URL + `{announce_path}`\n- Header `Authorization`: `Bearer {token}`\n\n**Alexa skill endpoint:** your public URL + `{alexa_path}`",
+        "description": "**iPhone Shortcut**\n- URL: your local URL + `{announce_path}`\n- Header `Authorization`: `Bearer {token}`\n\n**Alexa skill endpoint:** your public URL + `{alexa_path}`\n\n**Voices** for the Captain and Cruise Director are on the next page: click **Submit**.",
         "data": {
           "echo_targets": "Echo devices",
           "local_targets": "Local speakers (Sonos, Cast...)",
@@ -54,7 +54,7 @@
         "data_description": {
           "echo_targets": "Alexa Media Player devices. Pick individual Echos; speaker groups don't play custom audio.",
           "local_targets": "Speakers that support announcements. Leave empty if you only have Echos.",
-          "tts_entity": "Used to speak text announcements on local speakers. Echos use Alexa's own voice.",
+          "tts_entity": "Speaks text on local speakers when the Cruise Director and Captain use Alexa's voice. With a text-to-speech voice set on the Voices page, local speakers get that voice instead.",
           "public_url": "HTTPS base URL that Amazon can reach",
           "local_url": "Base URL your local speakers use to reach Home Assistant",
           "default_chime": "Chimes you uploaded to Media › cruise_director › chimes, or put in config/cruise_director/chimes. 'default' is generated automatically.",
@@ -75,10 +75,10 @@
         "data_description": {
           "captain_engine": "Alexa's own voice, or a text-to-speech engine.",
           "captain_voice": "Voice name or ID for the engine, e.g. Brian for Amazon Polly. Empty uses the engine's default. Save once after changing the engine to get its voice list here.",
-          "captain_language": "Optional, e.g. en-GB. Usually not needed: Amazon Polly's language is filled in from the voice.",
+          "captain_language": "Optional, e.g. en-GB. Not needed for Amazon Polly: the voice's own language is used.",
           "director_engine": "Alexa's own voice, or a text-to-speech engine.",
           "director_voice": "Voice name or ID for the engine, e.g. Ruth for Amazon Polly. Empty uses the engine's default.",
-          "director_language": "Optional, e.g. en-US."
+          "director_language": "Optional, e.g. en-US. Not needed for Amazon Polly."
         }
       }
     }
