@@ -17,10 +17,11 @@ from homeassistant.helpers.typing import ConfigType
 
 from .const import API_PATH, CONF_TOKEN, DEFAULT_ROLE, DOMAIN, PUBLIC_PATH, ROLES, TARGETS
 from .director import CruiseDirector
+from .holidays import async_schedule
 from .views import AlexaSkillView, AnnounceClipView, AnnounceTextView, PublicAudioView
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = [Platform.SWITCH]
+PLATFORMS = [Platform.BUTTON, Platform.SWITCH]
 
 ANNOUNCE_SCHEMA = vol.Schema({
     vol.Required("message"): cv.string,
@@ -79,6 +80,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await hass.async_add_executor_job(director.cleanup_clips)
 
     entry.async_on_unload(async_track_time_interval(hass, cleanup, timedelta(minutes=1)))
+    for unsub in async_schedule(hass, entry):
+        entry.async_on_unload(unsub)
     if not entry.data.get("welcomed"):
         persistent_notification.async_create(
             hass,
@@ -94,7 +97,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             notification_id=f"{DOMAIN}_welcome",
         )
         hass.config_entries.async_update_entry(entry, data={**entry.data, "welcomed": True})
-    # Added after the welcome update so that update doesn't trigger a reload
+    # Added after the welcome update so that update doesn't trigger a reload.
+    # Adding, editing or removing a holiday also lands here and reloads.
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True
 

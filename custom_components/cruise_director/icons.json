@@ -4,6 +4,11 @@
       "fleet_report": {
         "default": "mdi:ferry"
       }
+    },
+    "button": {
+      "play_holiday": {
+        "default": "mdi:gift-outline"
+      }
     }
   },
   "services": {

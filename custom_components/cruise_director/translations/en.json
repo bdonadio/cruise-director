@@ -163,6 +163,11 @@
       "fleet_report": {
         "name": "Fleet report"
       }
+    },
+    "button": {
+      "play_holiday": {
+        "name": "Play now"
+      }
     }
   },
   "selector": {
@@ -171,12 +176,99 @@
         "captain": "Captain",
         "director": "Cruise Director"
       }
+    },
+    "preset": {
+      "options": {
+        "christmas_eve_midday": "Santa: Christmas Eve midday (Dec 24, 12:01 PM)",
+        "christmas_eve": "Santa: Christmas Eve (Dec 24, 8:00 PM)",
+        "christmas_morning": "Santa: Christmas morning (Dec 25, 7:00 AM)",
+        "new_years_eve": "Father Time: New Year's Eve (Dec 31, 11:59 PM)",
+        "valentines": "Cupid: Valentine's Day (Feb 14, 8:00 AM)",
+        "st_patricks": "Leprechaun: St. Patrick's Day (Mar 17, 8:00 AM)",
+        "fourth_of_july": "Uncle Sam: Fourth of July (Jul 4, 9:00 AM)",
+        "halloween": "Ghost: Halloween (Oct 31, 6:00 PM)",
+        "blank": "Blank: write your own"
+      }
+    },
+    "month": {
+      "options": {
+        "1": "January",
+        "2": "February",
+        "3": "March",
+        "4": "April",
+        "5": "May",
+        "6": "June",
+        "7": "July",
+        "8": "August",
+        "9": "September",
+        "10": "October",
+        "11": "November",
+        "12": "December"
+      }
     }
   },
   "issues": {
     "voice_failed": {
       "title": "{role} voice failed",
       "description": "The last {role} announcement ({time}) couldn't be spoken with **{engine}** (voice **{voice}**), so it was read in Alexa's voice instead.\n\nError: {error}\n\nCheck the engine's setup (for example the Amazon Polly key in secrets.yaml) and the voice name under Cruise Director → Configure → Voices. This message clears itself the next time the voice works."
+    }
+  },
+  "config_subentries": {
+    "holiday": {
+      "initiate_flow": {
+        "user": "Add holiday announcement",
+        "reconfigure": "Edit holiday announcement"
+      },
+      "entry_type": "Holiday announcement",
+      "error": {
+        "bad_date": "That day doesn't exist in that month.",
+        "unknown_engine": "Home Assistant has no text-to-speech engine with this ID."
+      },
+      "abort": {
+        "reconfigure_successful": "Holiday announcement updated."
+      },
+      "step": {
+        "user": {
+          "title": "Holiday announcement",
+          "description": "A holiday character speaks on every Echo and local speaker at a set time, on the same day every year. Start from one of these, or from scratch; you can change everything on the next page.",
+          "data": {
+            "preset": "Start from"
+          }
+        },
+        "details": {
+          "title": "Holiday announcement",
+          "description": "For holidays without a fixed date (Easter, Thanksgiving...), update the date each year. Each holiday gets a **Play now** button to try it out.",
+          "data": {
+            "name": "Name",
+            "month": "Month",
+            "day": "Day",
+            "time": "Time",
+            "message": "Message",
+            "chime": "Chime",
+            "outro": "Outro folder",
+            "engine": "Voice engine"
+          },
+          "data_description": {
+            "name": "For example, Santa: Christmas Eve",
+            "message": "What the character says. Templates work, for example the outdoor temperature from a sensor.",
+            "chime": "Played first. Empty uses the default chime. A sleigh-bells file in your chimes folder works well for Santa.",
+            "outro": "Optional sound folder played after the message, for example one with a ho-ho-ho laugh.",
+            "engine": "ElevenLabs has character voices (add them to My Voices on elevenlabs.io first). Alexa's own voice needs no setup."
+          }
+        },
+        "voice": {
+          "title": "Voice for {name}",
+          "description": "Pick the character's voice. The list shows the voices the engine reports.",
+          "data": {
+            "voice": "Voice",
+            "language": "Language"
+          },
+          "data_description": {
+            "voice": "Empty uses the engine's default voice.",
+            "language": "Optional, e.g. en-US. Usually not needed."
+          }
+        }
+      }
     }
   }
 }
