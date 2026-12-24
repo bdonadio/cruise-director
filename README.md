@@ -18,6 +18,9 @@ cruise.
 - **🎙️ Voices:** Alexa's own voice, or any Home Assistant text-to-speech engine
   (Amazon Polly, ElevenLabs, Piper…), with separate Captain and Cruise Director
   [voices](docs/voices.md).
+- **📱 Phones and tablets:** a notification with the announcement on iPhones
+  and iPads (press and hold to play), spoken aloud on Android. See
+  [phones](docs/phones.md).
 - **🎅 Holiday characters:** Santa on Christmas Eve, Cupid on Valentine's Day,
   or your own: a message, a date and time, and a character voice. See
   [holiday announcements](docs/holidays.md).
@@ -81,6 +84,7 @@ More detail: [How it works](docs/how-it-works.md).
 | 9. Optional: fleet report | [Fleet report](docs/fleet-report.md) | 1 min |
 | 10. Optional: Captain and Cruise Director voices | [Voices](docs/voices.md) | 5–15 min |
 | 11. Optional: holiday characters | [Holiday announcements](docs/holidays.md) | 5 min |
+| 12. Optional: phones and tablets | [Phones and tablets](docs/phones.md) | 2 min |
 
 [Actions & HTTP API](docs/api.md) · [Troubleshooting](docs/troubleshooting.md) ·
 [Standalone container (advanced)](container/README.md)

@@ -26,6 +26,7 @@ from .const import (
     CONF_ECHO_TARGETS,
     CONF_LOCAL_TARGETS,
     CONF_LOCAL_URL,
+    CONF_PHONE_TARGETS,
     CONF_PUBLIC_URL,
     CONF_SKILL_ID,
     CONF_TOKEN,
@@ -45,6 +46,7 @@ from .holidays import (
     CONF_MESSAGE,
     CONF_MONTH,
     CONF_OUTRO,
+    CONF_PHONES,
     CONF_PRESET,
     CONF_TIME,
     CONF_VOICE,
@@ -64,6 +66,8 @@ def _schema(chimes: list[str]) -> vol.Schema:
                                           multiple=True)),
         vol.Optional(CONF_LOCAL_TARGETS, default=[]): selector.EntitySelector(
             selector.EntitySelectorConfig(domain="media_player", multiple=True)),
+        vol.Optional(CONF_PHONE_TARGETS, default=[]): selector.DeviceSelector(
+            selector.DeviceSelectorConfig(integration="mobile_app", multiple=True)),
         vol.Optional(CONF_TTS_ENTITY): selector.EntitySelector(
             selector.EntitySelectorConfig(domain="tts")),
         vol.Required(CONF_PUBLIC_URL): URL,
@@ -312,6 +316,7 @@ class HolidayFlow(ConfigSubentryFlow):
                 options=chimes, custom_value=True, mode=selector.SelectSelectorMode.DROPDOWN)),
             vol.Optional(CONF_OUTRO): selector.SelectSelector(selector.SelectSelectorConfig(
                 options=folders, custom_value=True, mode=selector.SelectSelectorMode.DROPDOWN)),
+            vol.Optional(CONF_PHONES, default=False): selector.BooleanSelector(),
             vol.Required(CONF_ENGINE, default=ALEXA): selector.SelectSelector(
                 selector.SelectSelectorConfig(options=_engine_options(self.hass), custom_value=True,
                                               mode=selector.SelectSelectorMode.DROPDOWN)),

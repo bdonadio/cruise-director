@@ -11,7 +11,7 @@ back-to-back calls don't overlap.
 | `message` | yes | Text to announce (up to 1000 characters) |
 | `chime` | no | Chime name (filename without extension in the `chimes` folder). Defaults to the configured chime |
 | `outro` | no | Sound folder (e.g. `horns`) to pick a random sound from, played after the message |
-| `targets` | no | `all` (default), `echos` or `local` |
+| `targets` | no | `all` (default: speakers and [phones](phones.md)), `speakers`, `echos`, `local` or `phones` |
 | `role` | no | `director` (default) or `captain`: which [voice](voices.md) reads it |
 | `voice` | no | Override the role's voice for this call, e.g. `Brian`. Only when the role uses a text-to-speech engine |
 
@@ -54,7 +54,7 @@ Body: the raw audio file, in any format ffmpeg reads (iPhone `.m4a`, `.wav`, `.m
 
 | Query | Default | |
 |---|---|---|
-| `targets` | `all` | `all`, `echos`, `local` |
+| `targets` | `all` | `all`, `speakers`, `echos`, `local`, `phones` |
 | `chime` | configured default | chime name |
 
 ```sh
@@ -79,7 +79,7 @@ curl -X POST http://homeassistant.local:8123/api/cruise_director/announce/text \
 
 | Status | Body | Meaning |
 |---|---|---|
-| 400 | `empty body` / `need message; targets all\|echos\|local` / `targets must be all\|echos\|local` | Nothing uploaded, missing message, or bad `targets` |
+| 400 | `empty body` / `need message; targets all\|echos\|local\|phones\|speakers` / `targets must be all\|echos\|local\|phones\|speakers` | Nothing uploaded, missing message, or bad `targets` |
 | 401 | `bad token` | Wrong or missing token (counts as a failed login) |
 | 422 | `could not process audio` | ffmpeg couldn't read the recording |
 | 503 | | The integration isn't set up |

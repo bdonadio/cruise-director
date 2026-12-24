@@ -19,7 +19,8 @@
           "public_url": "Public URL",
           "local_url": "Local URL",
           "default_chime": "Default chime",
-          "skill_id": "Alexa skill ID"
+          "skill_id": "Alexa skill ID",
+          "phone_targets": "Phones and tablets"
         },
         "data_description": {
           "echo_targets": "Alexa Media Player devices. Pick individual Echos; speaker groups don't play custom audio.",
@@ -28,7 +29,8 @@
           "public_url": "HTTPS base URL that Amazon can reach, such as your Nabu Casa or Tailscale Funnel address",
           "local_url": "Base URL your local speakers use to reach Home Assistant, using its IP address and port",
           "default_chime": "Chimes you uploaded to Media › cruise_director › chimes, or put in config/cruise_director/chimes. 'default' is generated automatically.",
-          "skill_id": "amzn1.ask.skill.… from the Alexa developer console. Leave empty if you don't use the skill."
+          "skill_id": "amzn1.ask.skill.… from the Alexa developer console. Leave empty if you don't use the skill.",
+          "phone_targets": "Devices with the Home Assistant Companion app. iPhones and iPads get a notification with the announcement attached (press and hold to play); Android devices speak it aloud with their own voice. Leave empty for none."
         }
       },
       "voices": {
@@ -78,7 +80,8 @@
           "public_url": "Public URL",
           "local_url": "Local URL",
           "default_chime": "Default chime",
-          "skill_id": "Alexa skill ID"
+          "skill_id": "Alexa skill ID",
+          "phone_targets": "Phones and tablets"
         },
         "data_description": {
           "echo_targets": "Alexa Media Player devices. Pick individual Echos; speaker groups don't play custom audio.",
@@ -87,7 +90,8 @@
           "public_url": "HTTPS base URL that Amazon can reach",
           "local_url": "Base URL your local speakers use to reach Home Assistant",
           "default_chime": "Chimes you uploaded to Media › cruise_director › chimes, or put in config/cruise_director/chimes. 'default' is generated automatically.",
-          "skill_id": "amzn1.ask.skill.… from the Alexa developer console"
+          "skill_id": "amzn1.ask.skill.… from the Alexa developer console",
+          "phone_targets": "Devices with the Home Assistant Companion app. iPhones and iPads get a notification with the announcement attached (press and hold to play); Android devices speak it aloud with their own voice. Leave empty for none."
         }
       },
       "voices": {
@@ -135,7 +139,7 @@
         },
         "targets": {
           "name": "Targets",
-          "description": "Which speakers to use."
+          "description": "all (speakers and phones), speakers (Echos and local speakers), echos, local, or phones."
         },
         "role": {
           "name": "Voice role",
@@ -246,14 +250,16 @@
             "message": "Message",
             "chime": "Chime",
             "outro": "Outro folder",
-            "engine": "Voice engine"
+            "engine": "Voice engine",
+            "phones": "Also send to phones and tablets"
           },
           "data_description": {
             "name": "For example, Santa: Christmas Eve",
             "message": "What the character says. Templates work, for example the outdoor temperature from a sensor.",
             "chime": "Played first. Empty uses the default chime. A sleigh-bells file in your chimes folder works well for Santa.",
             "outro": "Optional sound folder played after the message, for example one with a ho-ho-ho laugh.",
-            "engine": "ElevenLabs has character voices (add them to My Voices on elevenlabs.io first). Alexa's own voice needs no setup."
+            "engine": "ElevenLabs has character voices (add them to My Voices on elevenlabs.io first). Alexa's own voice needs no setup.",
+            "phones": "The phones and tablets picked under Configure → Speakers & connection."
           }
         },
         "voice": {

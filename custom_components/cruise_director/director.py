@@ -24,6 +24,7 @@ from .const import (
     CONF_DEFAULT_CHIME,
     CONF_ECHO_TARGETS,
     CONF_LOCAL_TARGETS,
+    CONF_PHONE_TARGETS,
     CONF_LOCAL_URL,
     CONF_PUBLIC_URL,
     CONF_TTS_ENTITY,
@@ -36,6 +37,7 @@ from .const import (
     PUBLIC_PATH,
 )
 from .fleet import FleetReporter
+from .phones import async_notify, resolve
 from .voices import ALEXA, Speaker, async_speak, role_settings
 
 _LOGGER = logging.getLogger(__name__)
@@ -251,10 +253,18 @@ class CruiseDirector:
 
     # ---- playback ------------------------------------------------------
 
-    def _targets(self, which: str) -> tuple[list[str], list[str]]:
-        echos = self.opts.get(CONF_ECHO_TARGETS, []) if which in ("all", "echos") else []
-        local = self.opts.get(CONF_LOCAL_TARGETS, []) if which in ("all", "local") else []
-        return list(echos), list(local)
+    def _targets(self, which: str) -> tuple[list[str], list[str], list[str]]:
+        echos = self.opts.get(CONF_ECHO_TARGETS, []) if which in ("all", "speakers", "echos") else []
+        local = self.opts.get(CONF_LOCAL_TARGETS, []) if which in ("all", "speakers", "local") else []
+        phones = self.opts.get(CONF_PHONE_TARGETS, []) if which in ("all", "phones") else []
+        return list(echos), list(local), list(phones)
+
+    async def _notify_phones(self, phones: list[str], title: str, text: str | None,
+                             clip_name: str | None) -> None:
+        if not phones:
+            return
+        clip_url = self._url(CONF_PUBLIC_URL, "clips", clip_name) if clip_name else None
+        await async_notify(self.hass, resolve(self.hass, phones), title, text, clip_url)
 
     async def _echo_say(self, echos: list[str], ssml: str) -> None:
         if not echos:
@@ -324,12 +334,13 @@ class CruiseDirector:
             )
 
     async def async_play_clip(self, clip_id: str, targets: str = "all") -> None:
-        echos, local = self._targets(targets)
+        echos, local, phones = self._targets(targets)
         name = f"{clip_id}.mp3"
         async with self._lock:
             await asyncio.gather(
                 self._echo_say(echos, f"<audio src='{self._url(CONF_PUBLIC_URL, 'clips', name)}'/>"),
                 self._local_play(local, self._url(CONF_LOCAL_URL, "clips", name)) if local else asyncio.sleep(0),
+                self._notify_phones(phones, "Cruise Director", None, name),
             )
         _LOGGER.info("Played clip %s (targets=%s)", clip_id, targets)
 
@@ -379,9 +390,11 @@ class CruiseDirector:
         message = " ".join(message.split())[:MAX_TEXT]
         if not message:
             raise HomeAssistantError("Empty announcement")
-        echos, local = self._targets(targets)
+        echos, local, phones = self._targets(targets)
+        title = speaker.name if speaker else ("Captain" if role == "captain" else "Cruise Director")
         if clip_id := await self._spoken_clip(message, chime, role, voice, speaker):
-            await self._play_spoken(clip_id, echos, local, outro)
+            await asyncio.gather(self._play_spoken(clip_id, echos, local, outro),
+                                 self._notify_phones(phones, title, message, f"{clip_id}.mp3"))
             _LOGGER.info("Announced as %s (clip %s, outro=%s, targets=%s): %s",
                          role, clip_id, outro, targets, message)
             return
@@ -409,6 +422,7 @@ class CruiseDirector:
             await asyncio.gather(
                 self._echo_say(echos, ssml),
                 local_sequence() if local else asyncio.sleep(0),
+                self._notify_phones(phones, title, message, None),
             )
         _LOGGER.info("Announced (chime=%s outro=%s targets=%s): %s",
                      chime_file, outro_file, targets, message)

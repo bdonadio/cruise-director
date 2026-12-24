@@ -20,8 +20,10 @@ announce:
         select:
           options:
             - all
+            - speakers
             - echos
             - local
+            - phones
     role:
       default: director
       selector:
