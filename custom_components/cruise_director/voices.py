@@ -7,6 +7,7 @@ engine set, Echos use Alexa's own voice (plain SSML text) as before.
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components import tts
@@ -32,6 +33,17 @@ POLLY_LANGUAGES = {
     "Aditi": "en-IN", "Arjun": "en-IN", "Kajal": "en-IN", "Raveena": "en-IN",
     "Jasmine": "en-SG",
 }
+
+
+@dataclass(frozen=True)
+class Speaker:
+    """A one-off voice, e.g. a holiday character, instead of a role's voice."""
+
+    key: str  # for the Repairs issue id
+    name: str  # shown in the Repairs issue, e.g. "Santa: Christmas Eve"
+    engine: str | None
+    voice: str | None = None
+    language: str | None = None
 
 
 def list_engines(hass: HomeAssistant) -> list[tuple[str, str]]:

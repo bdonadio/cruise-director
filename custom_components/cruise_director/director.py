@@ -36,7 +36,7 @@ from .const import (
     PUBLIC_PATH,
 )
 from .fleet import FleetReporter
-from .voices import async_speak, role_settings
+from .voices import ALEXA, Speaker, async_speak, role_settings
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -72,6 +72,16 @@ def sound_roots(hass: HomeAssistant) -> list[Path]:
     if media := hass.config.media_dirs.get("local"):
         roots.append(Path(media) / DOMAIN)
     return roots
+
+
+def list_folders(roots: list[Path]) -> list[str]:
+    """Outro folders (every sound folder except chimes)."""
+    names = set()
+    for root in roots:
+        if root.is_dir():
+            names.update(p.name for p in root.iterdir()
+                         if p.is_dir() and not p.name.startswith(".") and p.name != "chimes")
+    return sorted(names, key=str.lower)
 
 
 def list_sounds(roots: list[Path], folder: str) -> list[str]:
@@ -324,12 +334,21 @@ class CruiseDirector:
         _LOGGER.info("Played clip %s (targets=%s)", clip_id, targets)
 
     async def _spoken_clip(self, message: str, chime: str | None, role: str,
-                           voice: str | None) -> str | None:
-        """Chime + TTS speech as one clip, if the role uses a TTS engine. None = use Alexa's voice."""
-        engine, role_voice, language = role_settings(self.opts, role)
+                           voice: str | None, speaker: Speaker | None = None) -> str | None:
+        """Chime + TTS speech as one clip, if the role uses a TTS engine. None = use Alexa's voice.
+
+        speaker (a holiday character) replaces the role's engine and voice.
+        """
+        if speaker:
+            engine = None if speaker.engine in (None, "", ALEXA) else speaker.engine
+            role_voice, language = speaker.voice, speaker.language
+            issue_id, label = f"voice_failed_{speaker.key}", speaker.name
+        else:
+            engine, role_voice, language = role_settings(self.opts, role)
+            issue_id = f"voice_failed_{role}"
+            label = "Captain" if role == "captain" else "Cruise Director"
         if not engine:
             return None
-        issue_id = f"voice_failed_{role}"
         try:
             audio = await async_speak(self.hass, message, engine, voice or role_voice, language)
         except Exception as err:  # noqa: BLE001 - fall back rather than stay silent
@@ -340,7 +359,7 @@ class CruiseDirector:
                 self.hass, DOMAIN, issue_id, is_fixable=False, is_persistent=False,
                 severity=ir.IssueSeverity.WARNING, translation_key="voice_failed",
                 translation_placeholders={
-                    "role": "Captain" if role == "captain" else "Cruise Director",
+                    "role": label,
                     "engine": engine, "voice": voice or role_voice or "default",
                     "error": _describe_error(err),
                     "time": dt_util.now().strftime("%Y-%m-%d %H:%M"),
@@ -355,12 +374,13 @@ class CruiseDirector:
 
     async def async_announce_text(self, message: str, chime: str | None = None,
                                   targets: str = "all", outro: str | None = None,
-                                  role: str = DEFAULT_ROLE, voice: str | None = None) -> None:
+                                  role: str = DEFAULT_ROLE, voice: str | None = None,
+                                  speaker: Speaker | None = None) -> None:
         message = " ".join(message.split())[:MAX_TEXT]
         if not message:
             raise HomeAssistantError("Empty announcement")
         echos, local = self._targets(targets)
-        if clip_id := await self._spoken_clip(message, chime, role, voice):
+        if clip_id := await self._spoken_clip(message, chime, role, voice, speaker):
             await self._play_spoken(clip_id, echos, local, outro)
             _LOGGER.info("Announced as %s (clip %s, outro=%s, targets=%s): %s",
                          role, clip_id, outro, targets, message)
