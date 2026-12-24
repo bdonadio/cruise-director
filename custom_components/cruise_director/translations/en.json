@@ -179,6 +179,7 @@
     },
     "preset": {
       "options": {
+        "christmas_eve_midday": "Santa: Christmas Eve midday (Dec 24, 12:01 PM)",
         "christmas_eve": "Santa: Christmas Eve (Dec 24, 8:00 PM)",
         "christmas_morning": "Santa: Christmas morning (Dec 25, 7:00 AM)",
         "new_years_eve": "Father Time: New Year's Eve (Dec 31, 11:59 PM)",

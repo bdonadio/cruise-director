@@ -46,6 +46,17 @@ PRESETS: dict[str, dict[str, Any]] = {
                       "and we're heading your way. Time for all good boys and girls to get to "
                       "bed. I can only stop at houses where everyone's asleep!",
     },
+    "christmas_eve_midday": {
+        "title": "Santa: Christmas Eve midday", CONF_MONTH: "12", CONF_DAY: 24,
+        CONF_TIME: "12:01:00",
+        CONF_MESSAGE: "Ho ho ho! Santa here, checking in from the North Pole. It's Christmas "
+                      "Eve, and the elves are loading the very last presents onto my sleigh "
+                      "right now. I checked my list twice, and you've all been very good this "
+                      "year! Rudolph's nose is glowing bright, and the reindeer are stretching "
+                      "their legs for the big trip. Just a few more hours until takeoff! Be "
+                      "extra good today, and I'll see you tonight. Well, you won't see me. "
+                      "You'll be fast asleep!",
+    },
     "christmas_morning": {
         "title": "Santa: Christmas morning", CONF_MONTH: "12", CONF_DAY: 25, CONF_TIME: "07:00:00",
         CONF_MESSAGE: "Ho ho ho! Merry Christmas! Santa here. I made it down your chimney last "

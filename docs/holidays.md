@@ -16,6 +16,7 @@ the same day every year:
 
    | Preset | When |
    |---|---|
+   | Santa: Christmas Eve midday | Dec 24, 12:01 PM |
    | Santa: Christmas Eve | Dec 24, 8:00 PM |
    | Santa: Christmas morning | Dec 25, 7:00 AM |
    | Father Time: New Year's Eve | Dec 31, 11:59 PM |
