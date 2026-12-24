@@ -53,7 +53,11 @@ def list_engines(hass: HomeAssistant) -> list[tuple[str, str]]:
         from homeassistant.components.tts.const import DATA_COMPONENT, DATA_TTS_MANAGER  # noqa: PLC0415
 
         for entity in hass.data[DATA_COMPONENT].entities:
-            engines.append((entity.entity_id, entity.name or entity.entity_id))
+            # entity.name is often just "Text to speech"; the friendly name
+            # includes the integration/device, e.g. "ElevenLabs Text to speech".
+            state = hass.states.get(entity.entity_id)
+            name = state.attributes.get("friendly_name") if state else None
+            engines.append((entity.entity_id, f"{name or entity.entity_id} ({entity.entity_id})"))
         for engine_id, provider in hass.data[DATA_TTS_MANAGER].providers.items():
             if not provider.has_entity:
                 engines.append((engine_id, f"{provider.name} ({engine_id})"))
