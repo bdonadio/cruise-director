@@ -32,6 +32,7 @@ CONF_TIME = "time"
 CONF_MESSAGE = "message"
 CONF_CHIME = "chime"
 CONF_OUTRO = "outro"
+CONF_PHONES = "phones"
 CONF_ENGINE = "engine"
 CONF_VOICE = "voice"
 CONF_LANGUAGE = "language"
@@ -114,7 +115,7 @@ def speaker(subentry: ConfigSubentry) -> Speaker:
 
 
 async def async_play(hass: HomeAssistant, subentry: ConfigSubentry) -> None:
-    """Announce a holiday now, on every Echo and local speaker."""
+    """Announce a holiday now on the speakers, and the phones if it says so."""
     from .director import CruiseDirector  # noqa: PLC0415 - avoid an import cycle
 
     director: CruiseDirector = hass.data[DOMAIN]
@@ -124,7 +125,8 @@ async def async_play(hass: HomeAssistant, subentry: ConfigSubentry) -> None:
         message = Template(message, hass).async_render(parse_result=False)
     except TemplateError as err:
         _LOGGER.warning("Template error in %s, reading it as written: %s", subentry.title, err)
-    await director.async_announce_text(message, data.get(CONF_CHIME) or None, "all",
+    targets = "all" if data.get(CONF_PHONES) else "speakers"
+    await director.async_announce_text(message, data.get(CONF_CHIME) or None, targets,
                                        data.get(CONF_OUTRO) or None, speaker=speaker(subentry))
 
 

@@ -21,7 +21,7 @@ from .holidays import async_schedule
 from .views import AlexaSkillView, AnnounceClipView, AnnounceTextView, PublicAudioView
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = [Platform.BUTTON, Platform.SWITCH]
+PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SWITCH]
 
 ANNOUNCE_SCHEMA = vol.Schema({
     vol.Required("message"): cv.string,

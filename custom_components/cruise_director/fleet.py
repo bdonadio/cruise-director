@@ -1,4 +1,4 @@
-"""Fleet report: where a random Disney Cruise Line ship is today, and its weather.
+"""Fleet report: where a Disney Cruise Line ship (followed or random) is today, and its weather.
 
 Today's ports come from DisneyCruiseLineBlog.com's "Current Ship Locations"
 page (fetched at most once a day and cached); weather and port coordinates
@@ -175,6 +175,12 @@ def _time_phrase(hour: int) -> str:
     return f"{h12} {part}"
 
 
+def _only(days: list[ShipDay], ship: str) -> list[ShipDay]:
+    """The days for one ship, matched by name with or without "Disney"."""
+    wanted = ship.lower().removeprefix("disney").strip()
+    return [d for d in days if d.ship.lower().removeprefix("disney").strip() == wanted]
+
+
 def describe(day: ShipDay, weather: dict[str, Any] | None) -> str:
     """The sentence(s) the Captain reads."""
     lead = "Meanwhile, elsewhere in the fleet,"
@@ -216,6 +222,7 @@ class FleetReporter:
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         self.enabled = False  # set by the switch entity
+        self.ship: str | None = None  # followed ship ("wish"); set by the select entity
         self._schedule: tuple[date, list[ShipDay]] | None = None
         self._retry_at = 0.0
         self._coords: dict[str, tuple[float, float] | None] = {}
@@ -317,11 +324,17 @@ class FleetReporter:
         return weather
 
     async def async_report(self, ship: str | None = None) -> dict[str, Any]:
-        """Pick a ship (in-port ships are three times as likely) and describe it."""
+        """Describe the ship asked for, else the followed ship, else a random one
+        (in-port ships are three times as likely)."""
         days = await self.async_schedule()
         if ship:
-            wanted = ship.lower().removeprefix("disney").strip()
-            days = [d for d in days if d.ship.lower().removeprefix("disney").strip() == wanted]
+            days = _only(days, ship)
+        elif self.ship and days:
+            if followed := _only(days, self.ship):
+                days = followed
+            else:  # not listed today (dry dock, new name): any ship will do
+                _LOGGER.info("Disney %s isn't on today's schedule; picking a random ship",
+                             self.ship.title())
         if not days:
             return {"message": ""}
         day = random.choices(days, weights=[3 if d.port else 1 for d in days])[0]

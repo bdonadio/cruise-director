@@ -45,7 +45,8 @@ Optionally, the Captain also reports on a real Disney ship. See
   voice in Configure → Voices, e.g. Amazon Polly's British Brian
   ([Voices](voices.md)).
 - **Fleet report:** turn on the Cruise Director **Fleet report** switch to add
-  where a random Disney ship is today ([details](fleet-report.md)).
+  where a Disney ship is today: a random one, or the one picked in
+  **Fleet report ship** ([details](fleet-report.md)).
 - **Test it now:** open the automation → ⋮ → **Run actions**.
 
 ## Same thing as plain YAML

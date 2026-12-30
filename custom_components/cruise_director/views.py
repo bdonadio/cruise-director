@@ -110,7 +110,7 @@ class AnnounceClipView(_PrivateView):
             return director
         targets = request.query.get("targets", "all")
         if targets not in TARGETS:
-            return self.json({"ok": False, "error": "targets must be all|echos|local"}, 400)
+            return self.json({"ok": False, "error": "targets must be " + "|".join(TARGETS)}, 400)
         body = await request.read()
         if not body:
             return self.json({"ok": False, "error": "empty body"}, 400)
@@ -141,7 +141,7 @@ class AnnounceTextView(_PrivateView):
         message = str(data.get("message", "")).strip()
         targets = data.get("targets") or q.get("targets", "all")
         if not message or targets not in TARGETS:
-            return self.json({"ok": False, "error": "need message; targets all|echos|local"}, 400)
+            return self.json({"ok": False, "error": "need message; targets " + "|".join(TARGETS)}, 400)
         director.entry.async_create_background_task(
             director.hass,
             director.async_announce_text(message, data.get("chime") or q.get("chime"),

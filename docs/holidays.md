@@ -25,8 +25,8 @@ the same day every year:
    | Uncle Sam: Fourth of July | Jul 4, 9:00 AM |
    | Ghost: Halloween | Oct 31, 6:00 PM |
 
-2. **Details:** name, date, time, message, chime, outro folder and voice
-   engine. Everything from the preset can be changed.
+2. **Details:** name, date, time, message, chime, outro folder, whether to
+   also send it to [phones and tablets](phones.md), and voice engine. Everything from the preset can be changed.
 3. **Voice:** the character's voice from the engine you picked (skipped for
    Alexa's own voice).
 

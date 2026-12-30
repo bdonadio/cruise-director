@@ -1,7 +1,7 @@
 # Fleet report
 
 An optional line in the [noon Captain's update](noon-announcement.md) about
-where a random Disney Cruise Line ship is today:
+where a Disney Cruise Line ship is today, either one you follow or a random one:
 
 > *"Meanwhile, elsewhere in the fleet, the Disney Wish is visiting Nassau,
 > Bahamas, on a 3-night Bahamian cruise from Port Canaveral. It's currently 75
@@ -20,6 +20,20 @@ The **Fleet report** switch (`switch.cruise_director_fleet_report`, under
 Settings → Devices & services → Cruise Director) is **off** by default. Flip it
 from the device page or a dashboard, or in automations with `switch.turn_on` /
 `switch.turn_off`. It remembers its state across restarts.
+
+## Follow one ship
+
+The **Fleet report ship** setting (`select.cruise_director_fleet_report_ship`,
+next to the switch) picks which ship the report is about:
+
+- **Random ship** (the default): a different ship each time.
+- **A ship**, such as **Disney Wish**: that ship every day, handy while you're
+  counting down to a cruise on it or have family on board.
+
+If the followed ship isn't on that day's schedule (in dry dock, for example),
+the report picks a random ship instead. Change it from the device page, a
+dashboard, or an automation with `select.select_option`. It remembers its
+setting across restarts.
 
 When it's off, the noon update is exactly as before, and the horn still lands
 at noon (the automation waits out the time the fleet line would have taken).
@@ -51,8 +65,8 @@ Weather is fetched for the one chosen port each time a report runs.
 These are **scheduled** ports, not live GPS positions. A port day reports the
 weather there; a day at sea says where the ship is headed.
 
-Ships in port are three times as likely to be picked as ships at sea, since
-port days come with weather.
+When picking a random ship, ships in port are three times as likely to be
+picked as ships at sea, since port days come with weather.
 
 If any source is unreachable or the page layout changes, the line is simply
 left out that day and a warning is logged. The rest of the announcement plays
@@ -66,7 +80,7 @@ or a dashboard:
 ```yaml
 action: cruise_director.fleet_report
 data:
-  ship: Wish        # optional; random if omitted
+  ship: Wish        # optional; else the Fleet report ship setting
 response_variable: fleet
 ```
 
