@@ -34,4 +34,8 @@ MAX_TTS_SECONDS = 180  # spoken text; leaves room for chime + outro in Alexa's 2
 
 # Fleet report: today's Disney Cruise Line ports, fetched at most once a day.
 FLEET_SOURCE_URL = "https://disneycruiselineblog.com/current-ship-locations/"
+# Ships the fleet report can be set to follow (select entity option keys);
+# "random" picks one each time.
+FLEET_SHIPS = ("magic", "wonder", "dream", "fantasy", "wish", "treasure", "destiny", "adventure")
+FLEET_RANDOM = "random"
 USER_AGENT = "CruiseDirector (Home Assistant; +https://github.com/bdonadio/cruise-director)"

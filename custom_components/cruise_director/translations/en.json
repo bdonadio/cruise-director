@@ -153,24 +153,40 @@
     },
     "fleet_report": {
       "name": "Fleet report",
-      "description": "Returns a sentence about where a random Disney Cruise Line ship is today, with the weather in port. Returns an empty message when the Fleet report switch is off or no schedule is available, so it can be appended to announcements as-is.",
+      "description": "Returns a sentence about where a Disney Cruise Line ship (the one picked in Fleet report ship, or a random one) is today, with the weather in port. Returns an empty message when the Fleet report switch is off or no schedule is available, so it can be appended to announcements as-is.",
       "fields": {
         "ship": {
           "name": "Ship",
-          "description": "Report on this ship instead of a random one, e.g. Wish."
+          "description": "Report on this ship instead, e.g. Wish. Overrides the Fleet report ship setting."
         }
       }
     }
   },
   "entity": {
-    "switch": {
-      "fleet_report": {
-        "name": "Fleet report"
-      }
-    },
     "button": {
       "play_holiday": {
         "name": "Play now"
+      }
+    },
+    "select": {
+      "fleet_ship": {
+        "name": "Fleet report ship",
+        "state": {
+          "random": "Random ship",
+          "magic": "Disney Magic",
+          "wonder": "Disney Wonder",
+          "dream": "Disney Dream",
+          "fantasy": "Disney Fantasy",
+          "wish": "Disney Wish",
+          "treasure": "Disney Treasure",
+          "destiny": "Disney Destiny",
+          "adventure": "Disney Adventure"
+        }
+      }
+    },
+    "switch": {
+      "fleet_report": {
+        "name": "Fleet report"
       }
     }
   },

@@ -9,6 +9,11 @@
       "play_holiday": {
         "default": "mdi:gift-outline"
       }
+    },
+    "select": {
+      "fleet_ship": {
+        "default": "mdi:ship-wheel"
+      }
     }
   },
   "services": {

@@ -31,7 +31,8 @@ Ideas:
 
 ## Action: `cruise_director.fleet_report`
 
-Returns a sentence about where a random Disney Cruise Line ship is today, with
+Returns a sentence about where a Disney Cruise Line ship (the **Fleet report
+ship** setting, or a random one) is today, with
 the weather in port. Empty when the **Fleet report** switch is off. See
 [Fleet report](fleet-report.md) for the fields and data sources.
 
